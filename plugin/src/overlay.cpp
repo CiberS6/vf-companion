@@ -91,6 +91,8 @@ void fonts() {
     static const char* test = std::getenv("VFCOMPANION_TEST_FONTS");
     const auto folder = test ? std::filesystem::path(test) : std::filesystem::path(windows) / L"Fonts";
     ImFontConfig next;
+    // Os espaços especiais dos números ("9 930 000") faltam em algumas letras e saíam como "?": desenham-se como um espaço normal.
+    const auto spaces = [] { for (const ImWchar c : {ImWchar(0xA0), ImWchar(0x202F), ImWchar(0x2009)}) ImGui::GetIO().Fonts->Fonts[0]->AddRemapCodepoint(c, 0x20); };
     const auto add = [&](const std::filesystem::path& path) {
         std::error_code error;
         if (!std::filesystem::is_regular_file(path, error)) return;
@@ -98,10 +100,11 @@ void fonts() {
         if (ImGui::GetIO().Fonts->AddFontFromFileTTF(reinterpret_cast<const char*>(text.c_str()), 16.0f, &next)) next.MergeMode = true;
     };
     for (const wchar_t* name : {L"meiryo.ttc", L"YuGothM.ttc", L"malgun.ttf", L"msyh.ttc"}) add(folder / name);
-    if (next.MergeMode) return;
+    if (next.MergeMode) return spaces();
     add(config::folder().parent_path() / L"data" / L"graphics" / L"font" / L"DF-HeiSeiMaruGothic-W4.ttc");
     // Pedida pelo nome: AddFontDefault escolhe entre duas conforme o tamanho e queixa-se quando ele muda.
     ImGui::GetIO().Fonts->AddFontDefaultVector(next.MergeMode ? &next : nullptr);
+    spaces();
 }
 
 bool down(int key) { return (GetAsyncKeyState(key) & 0x8000) != 0; }
