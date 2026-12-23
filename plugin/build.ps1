@@ -8,17 +8,22 @@ $tools = if ($env:LLVM_MINGW) { $env:LLVM_MINGW } elseif (Test-Path "$root/tools
 $clang = if (Test-Path "$tools/bin/clang++.exe") { "$tools/bin/clang++.exe" } else { "clang++" }
 New-Item -ItemType Directory -Force $out | Out-Null
 # Sem o caminho desta pasta dentro do DLL.
-$common = "-std=c++20", "-ffile-prefix-map=$root=plugin", "-O2", "-static", "-I$root/vendor/spicesdk", "-I$imgui", "-I$imgui/backends"
-$src = "main", "overlay", "config", "server", "watch", "book", "pick", "jump" | ForEach-Object { "$root/src/$_.cpp" }
+$common = "-std=c++20", "-ffile-prefix-map=$root=plugin", "-O2", "-static", "-I$root/vendor/spicesdk", "-I$imgui", "-include", "$root/src/imgui_config.h", "-I$imgui/backends", "-I$root/vendor/minhook/include"
+$src = "main", "overlay", "canvas", "config", "server", "watch", "book", "pick", "jump" | ForEach-Object { "$root/src/$_.cpp" }
 $lib = "imgui", "imgui_draw", "imgui_tables", "imgui_widgets", "backends/imgui_impl_dx9" | ForEach-Object { "$imgui/$_.cpp" }
 
-# O ImGui não muda: compila-se uma vez, tudo ao mesmo tempo.
+# O ImGui e o MinHook não mudam: compila-se uma vez, tudo ao mesmo tempo.
 New-Item -ItemType Directory -Force "$out/obj" | Out-Null
 $objects = $lib | ForEach-Object { "$out/obj/" + [IO.Path]::GetFileNameWithoutExtension($_) + ".o" }
 $jobs = for ($i = 0; $i -lt $lib.Count; $i++) {
-  if (-not (Test-Path $objects[$i])) { Start-Process $clang -ArgumentList ($common + "-c", $lib[$i], "-o", $objects[$i] | ForEach-Object { "`"$_`"" }) -NoNewWindow -PassThru }
+  if (-not (Test-Path $objects[$i]) -or (Get-Item $objects[$i]).LastWriteTime -lt (Get-Item "$root/src/imgui_config.h").LastWriteTime) { Start-Process $clang -ArgumentList ($common + "-c", $lib[$i], "-o", $objects[$i] | ForEach-Object { "`"$_`"" }) -NoNewWindow -PassThru }
 }
 if ($jobs) { $jobs | Wait-Process }
+foreach ($name in "buffer", "hook", "trampoline", "hde/hde64") {
+  $object = "$out/obj/minhook-" + ($name -replace "/", "-") + ".o"
+  if (-not (Test-Path $object)) { & $clang -x c "-ffile-prefix-map=$root=plugin" -O2 -c "$root/vendor/minhook/src/$name.c" -o $object; if ($LASTEXITCODE) { throw "O MinHook nao compilou" } }
+  $objects += $object
+}
 
 & $clang @common -Wall -Wextra -shared -s -o "$out/vfcompanion.dll" @src @objects -ld3d9 -ldwmapi -lgdi32 -limm32 -luser32 -lws2_32 -liphlpapi -lbcrypt
 if ($LASTEXITCODE) { throw "O plugin nao compilou" }
@@ -26,8 +31,17 @@ if ($LASTEXITCODE) { throw "O plugin nao compilou" }
 if ($LASTEXITCODE) { throw "O teste nao compilou" }
 $env:VFCOMPANION_TEST_TAB = "0" # com a janela a vista
 & "$out/host.exe" "$out/vfcompanion.dll" "$out/captura.bmp"
-$env:VFCOMPANION_TEST_TAB = $null
 if ($LASTEXITCODE) { throw "O teste falhou" }
+# Outra vez, como num spice2x antigo, com a janela desenhada pelo plugin.
+$env:VFCOMPANION_TEST_OLD = "1"
+& "$out/host.exe" "$out/vfcompanion.dll" "$out/captura-antigo.bmp"
+if ($LASTEXITCODE) { throw "O teste com um spice2x antigo falhou" }
+# E como no Wine, sem as letras do Windows e do tamanho do jogo.
+$env:VFCOMPANION_TEST_BIG = "1"
+$env:VFCOMPANION_TEST_FONTS = "$out/sem-letras"
+& "$out/host.exe" "$out/vfcompanion.dll" "$out/captura-wine.bmp"
+$env:VFCOMPANION_TEST_OLD = $env:VFCOMPANION_TEST_TAB = $env:VFCOMPANION_TEST_BIG = $env:VFCOMPANION_TEST_FONTS = $null
+if ($LASTEXITCODE) { throw "O teste sem as letras do Windows falhou" }
 & $clang @common -Wall -o "$out/pick.exe" "$root/test/pick.cpp" "$root/src/pick.cpp" "$root/src/book.cpp"
 if ($LASTEXITCODE) { throw "O teste da escolha nao compilou" }
 & "$out/pick.exe"

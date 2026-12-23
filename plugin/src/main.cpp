@@ -1,5 +1,6 @@
 // Entrada do plugin: liga ao kit do spice2x, regista as versões no log e pede para desenhar.
 #include <cstdio>
+#include "canvas.h"
 #include "config.h"
 #include "jump.h"
 #include "overlay.h"
@@ -19,6 +20,7 @@ bool held(unsigned id) {
 }
 
 void __cdecl on_destroy() {
+    canvas::stop();
     overlay::release();
     jump::remove();
     watch::remove();
@@ -38,17 +40,25 @@ SPICE_SDK_ENTRY_POINT spice_sdk_entry_point(spice_sdk_init_func* init) {
         info(line);
         overlay::set_game(game.model, game.ext);
     }
-    // Um spice2x antigo deixa a nulo as funções que não tem.
-    if (!spice.register_d3d9) {
-        info("this spice2x cannot draw windows; please update it");
-        return 1;
+    // Um spice2x antigo deixa a nulo as funções que não tem: aí a janela é desenhada por nós.
+    bool window = false;
+    if (spice.register_d3d9) {
+        const auto status = spice.register_d3d9(overlay::on_event, nullptr);
+        window = status == SPICE_SDK_STATUS_SUCCESS;
+        std::snprintf(line, sizeof(line), window ? "window ready (Home key)" : "window failed: %d", static_cast<int>(status));
+    } else {
+        const char* problem = canvas::start(overlay::on_event);
+        window = !problem;
+        std::snprintf(line, sizeof(line), window ? "window ready (Home key), drawn by the plugin" : "window failed: %s", problem);
     }
-    const auto status = spice.register_d3d9(overlay::on_event, nullptr);
-    std::snprintf(line, sizeof(line), status == SPICE_SDK_STATUS_SUCCESS
-        ? "window ready (Home key)" : "window failed: %d", static_cast<int>(status));
     info(line);
     const auto options = config::load();
     server::start(options.port, options.lan);
+    // Sem janela, o site funciona na mesma, e é aqui que se encontra o código.
+    if (!window) {
+        std::snprintf(line, sizeof(line), "open http://localhost:%d and use the code %s", options.port, server::status().code.c_str());
+        info(line);
+    }
     std::snprintf(line, sizeof(line), "watching game files: %d links", watch::install());
     info(line);
     overlay::set_log(info);

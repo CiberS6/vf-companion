@@ -15,6 +15,7 @@ Copy-Item -Recurse "$release/vfcompanion/site" "$folder/vfcompanion/site"
 Copy-Item "$root/README.md" "$folder/README.txt"
 Copy-Item "$root/vendor/spicesdk/LICENSE.txt" "$folder/licenses/spice2x-sdk.txt"
 Copy-Item "$root/vendor/imgui/LICENSE.txt" "$folder/licenses/dear-imgui.txt"
+Copy-Item "$root/vendor/minhook/LICENSE.txt" "$folder/licenses/minhook.txt"
 Copy-Item "$root/../node_modules/react/LICENSE" "$folder/licenses/react.txt"
 Copy-Item "$root/../node_modules/@fontsource-variable/saira/LICENSE" "$folder/licenses/saira-font.txt"
 $unexpected = Get-ChildItem $folder -Recurse -File | Where-Object { $_.Name -match '^(token|session|goals|goal-edits|charts|plays|notes|random)\.txt$|\.ini$' }

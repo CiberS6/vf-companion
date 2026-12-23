@@ -11,7 +11,9 @@ Goals, favourites, saved sessions and the current chart stay in sync between the
 
 ## Before you start
 
-- It has only been tested on 64-bit spice2x `1.0-V-2026-11-20` with game version `2026102700`. On an unknown game version the direct jump turns itself off, and the plugin turns the knob instead.
+- It is tested on Windows with 64-bit spice2x `1.0-V-2026-11-20` and game version `2026102700`. On an unknown game version the direct jump turns itself off, and the plugin turns the knob instead.
+- It needs spice2x `26-05-12` or newer, the 64-bit version. On versions before `26-09-12`, which cannot draw plugin windows, the plugin draws its own. That mode is new.
+- On Linux, it has worked for one player with Wine and an older spice2x. Korean titles may show as `?` there, because the window uses the fonts that are installed.
 - It is unofficial. Use it at your own risk, and check the rules of any network you play on.
 - It never reads or changes scores or judgements, or what is sent to the network. To follow you, it watches which files the game opens. To jump to a song, it changes the song selection in the game's memory or turns the knob. It never presses START or the buttons.
 
@@ -63,7 +65,7 @@ The chart list inside the plugin only changes when you install a newer version.
 
 | Problem | Try this |
 |---|---|
-| No window | Press Home. Check that `log.txt` has lines with `vfcompanion` |
+| No window | Press Home. Check that `log.txt` has lines with `vfcompanion`. If it says `window failed`, the app still works: open the address and use the code written there |
 | "Port 8573 is in use" | Close the game, set another `Port=` in `vfcompanion/config.ini` and start again |
 | "The vfcompanion/site folder is missing" | Copy the whole `vfcompanion` folder, not just the DLL |
 | "Stop on a song in song select first" | Move to any song, then try again |

@@ -84,20 +84,24 @@ void hold(pick::Key key) {
 const ImVec4 METERS[] = {{.6f, .65f, .6f, 1}, {.35f, .9f, .55f, 1}, {.63f, 1, .12f, 1}, {1, .85f, .25f, 1}, {1, .6f, .25f, 1}, {1, .38f, .38f, 1}};
 const ImVec4 LIME(0.63f, 1.0f, 0.12f, 1), SOFT(0.66f, 0.72f, 0.66f, 1), WARN(1, 0.6f, 0.25f, 1);
 
-/** Letra do Windows com japonês, coreano e chinês; sem ela fica a do ImGui, só com letras latinas. */
+/** Letra do Windows com japonês, coreano e chinês. No Wine não existem: usa-se a japonesa que vem na pasta do jogo, e a do ImGui para o resto. */
 void fonts() {
     wchar_t windows[MAX_PATH]{};
     GetWindowsDirectoryW(windows, MAX_PATH);
-    const auto folder = std::filesystem::path(windows) / L"Fonts";
+    static const char* test = std::getenv("VFCOMPANION_TEST_FONTS");
+    const auto folder = test ? std::filesystem::path(test) : std::filesystem::path(windows) / L"Fonts";
     ImFontConfig next;
-    for (const wchar_t* name : {L"meiryo.ttc", L"YuGothM.ttc", L"malgun.ttf", L"msyh.ttc"}) {
-        const auto path = folder / name;
+    const auto add = [&](const std::filesystem::path& path) {
         std::error_code error;
-        if (!std::filesystem::is_regular_file(path, error)) continue;
+        if (!std::filesystem::is_regular_file(path, error)) return;
         const auto text = path.u8string();
         if (ImGui::GetIO().Fonts->AddFontFromFileTTF(reinterpret_cast<const char*>(text.c_str()), 16.0f, &next)) next.MergeMode = true;
-    }
-    if (!next.MergeMode) ImGui::GetIO().Fonts->AddFontDefault();
+    };
+    for (const wchar_t* name : {L"meiryo.ttc", L"YuGothM.ttc", L"malgun.ttf", L"msyh.ttc"}) add(folder / name);
+    if (next.MergeMode) return;
+    add(config::folder().parent_path() / L"data" / L"graphics" / L"font" / L"DF-HeiSeiMaruGothic-W4.ttc");
+    // Pedida pelo nome: AddFontDefault escolhe entre duas conforme o tamanho e queixa-se quando ele muda.
+    ImGui::GetIO().Fonts->AddFontDefaultVector(next.MergeMode ? &next : nullptr);
 }
 
 bool down(int key) { return (GetAsyncKeyState(key) & 0x8000) != 0; }
@@ -635,6 +639,8 @@ void release() {
 
 void set_log(void (*log)(const char* text)) { write_log = log; }
 
+
+
 void set_game(const char* model, const char* ext) { std::snprintf(game, sizeof(game), "%.3s %.10s", model, ext); }
 
 void __cdecl on_event(SPICE_SDK_D3D9_EVENT event, const SPICE_SDK_D3D9_FRAME* frame, void*) {
@@ -651,6 +657,8 @@ void __cdecl on_event(SPICE_SDK_D3D9_EVENT event, const SPICE_SDK_D3D9_FRAME* fr
         visible = options.open || std::getenv("VFCOMPANION_TEST_TAB") || !std::filesystem::exists(config::folder() / L"window.ini");
         ImGui::GetIO().IniFilename = window_file.c_str();
         ImGui::GetIO().LogFilename = nullptr;
+        // Um erro da janela fica no log, e não por cima do jogo.
+        ImGui::GetIO().ConfigErrorRecoveryEnableTooltip = false;
         style();
         fonts();
         backend = ImGui_ImplDX9_Init(static_cast<IDirect3DDevice9*>(frame->device));
@@ -687,4 +695,13 @@ void __cdecl on_event(SPICE_SDK_D3D9_EVENT event, const SPICE_SDK_D3D9_FRAME* fr
     }
     ImGui::SetCurrentContext(previous);
 }
+}
+
+void window_problem(const char* what) {
+    // Só o primeiro: pode repetir-se em todas as imagens.
+    static std::atomic_bool told = false;
+    if (told.exchange(true) || !overlay::write_log) return;
+    char line[160];
+    std::snprintf(line, sizeof(line), "window problem: %.130s", what);
+    overlay::write_log(line);
 }

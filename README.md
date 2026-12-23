@@ -77,7 +77,7 @@ The app reads public Kamaitachi profiles directly from your browser. Favourites,
 - Scores and chart data: [Kamaitachi / Tachi](https://github.com/zkldi/Tachi)
 - Radar values, jackets and chart images: [this chart index](https://sdvxindex.com). Images are loaded from that site and are not included here. To turn them off, set `JACKETS_URL` and `CHART_IMAGES_URL` to `null` in `src/config.ts`
 - Radar formula: [Cloudy Boy](https://note.com/cloudy_boy/n/n458e55e6a91b) and [たくマリオ](https://note.com/takumario66/n/nccf9239a98ee)
-- Plugin window: [Dear ImGui](https://github.com/ocornut/imgui). Plugin SDK: [spice2x](https://github.com/spice2x/spice2x.github.io)
+- Plugin window: [Dear ImGui](https://github.com/ocornut/imgui) and [MinHook](https://github.com/TsudaKageyu/minhook). Plugin SDK: [spice2x](https://github.com/spice2x/spice2x.github.io)
 
 ## Contributors
 

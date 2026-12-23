@@ -8,10 +8,13 @@
 #include <initializer_list>
 #include "spicesdk.h"
 
+/** Como num spice2x anterior à versão 26-09-12: a janela tem de ser o plugin a desenhar. */
+static const bool old = std::getenv("VFCOMPANION_TEST_OLD") != nullptr;
 static spice_sdk_d3d9_callback_func* render;
 static spice_sdk_destroy_callback_func* destroyed;
+static bool problem = false;
 
-static SPICE_SDK_STATUS_CODE __cdecl log_line(SPICE_SDK_LOG_LEVEL, const char* m, const char* t) { std::printf("%s: %s\n", m, t); return SPICE_SDK_STATUS_SUCCESS; }
+static SPICE_SDK_STATUS_CODE __cdecl log_line(SPICE_SDK_LOG_LEVEL, const char* m, const char* t) { std::printf("%s: %s\n", m, t); if (std::strstr(t, "window problem")) problem = true; return SPICE_SDK_STATUS_SUCCESS; }
 static SPICE_SDK_STATUS_CODE __cdecl avs(SPICE_SDK_AVS_INFO* i) { std::strcpy(i->model, "KFC"); std::strcpy(i->ext, "2026102700"); return SPICE_SDK_STATUS_SUCCESS; }
 static SPICE_SDK_STATUS_CODE __cdecl reg(spice_sdk_d3d9_callback_func* f, void*) { render = f; return SPICE_SDK_STATUS_SUCCESS; }
 /** Lista a fingir, que anda com o knob da direita: 1660, 1661, ... 1699, e volta ao início. */
@@ -32,7 +35,7 @@ static SPICE_SDK_STATUS_CODE __cdecl init(uint32_t version, spice_sdk_destroy_ca
     auto* v = static_cast<SPICE_SDK_V0*>(out);
     if (version != 0 || v->size != sizeof(*v)) return SPICE_SDK_STATUS_TOO_SMALL;
     destroyed = d;
-    v->log = log_line; v->get_avs_info = avs; v->register_d3d9 = reg; v->set_button = press; v->get_button = held;
+    v->log = log_line; v->get_avs_info = avs; v->register_d3d9 = old ? nullptr : reg; v->set_button = press; v->get_button = held;
     return SPICE_SDK_STATUS_SUCCESS;
 }
 static bool save(IDirect3DDevice9* dev, UINT w, UINT h, const char* path) {
@@ -53,18 +56,20 @@ int main(int argc, char** argv) {
     if (argc < 3) return 2;
     const HMODULE dll = LoadLibraryA(argv[1]);
     const auto entry = dll ? reinterpret_cast<spice_sdk_entry_point_func*>(reinterpret_cast<void*>(GetProcAddress(dll, "spice_sdk_entry_point"))) : nullptr;
-    if (!entry || !entry(init) || !render) { std::printf("FALHOU: carregar (%lu)\n", GetLastError()); return 1; }
+    if (!entry || !entry(init) || (!render && !old)) { std::printf("FALHOU: carregar (%lu)\n", GetLastError()); return 1; }
 
-    const UINT w = 540, h = 960;
+    if (old) render = [](SPICE_SDK_D3D9_EVENT, const SPICE_SDK_D3D9_FRAME*, void*) {};
+    // VFCOMPANION_TEST_BIG: do tamanho do jogo, onde as letras são maiores.
+    const UINT w = std::getenv("VFCOMPANION_TEST_BIG") ? 1080 : 540, h = w * 16 / 9;
     WNDCLASSA c{}; c.lpfnWndProc = DefWindowProcA; c.lpszClassName = "host"; RegisterClassA(&c);
     const HWND win = CreateWindowA("host", "", WS_POPUP, 0, 0, w, h, nullptr, nullptr, nullptr, nullptr);
     IDirect3D9* d3d = Direct3DCreate9(D3D_SDK_VERSION);
-    D3DPRESENT_PARAMETERS p{}; p.Windowed = TRUE; p.SwapEffect = D3DSWAPEFFECT_DISCARD; p.BackBufferFormat = D3DFMT_X8R8G8B8; p.BackBufferWidth = w; p.BackBufferHeight = h; p.hDeviceWindow = win;
+    D3DPRESENT_PARAMETERS p{}; p.Windowed = TRUE; p.SwapEffect = old ? D3DSWAPEFFECT_COPY : D3DSWAPEFFECT_DISCARD; p.BackBufferFormat = D3DFMT_X8R8G8B8; p.BackBufferWidth = w; p.BackBufferHeight = h; p.hDeviceWindow = win;
     IDirect3DDevice9* dev = nullptr;
     const auto create = [&](IDirect3D9* from) {
         for (UINT i = 0; from && !dev && i < from->GetAdapterCount(); i++) from->CreateDevice(i, D3DDEVTYPE_HAL, win, D3DCREATE_HARDWARE_VERTEXPROCESSING, &p, &dev);
     };
-    create(d3d);
+    if (!old) create(d3d);
     // Com o jogo aberto em ecrã inteiro, o D3D9 normal pode recusar e o 9Ex aceitar.
     IDirect3D9Ex* extended = nullptr;
     if (!dev && SUCCEEDED(Direct3DCreate9Ex(D3D_SDK_VERSION, &extended))) create(extended);
@@ -76,7 +81,36 @@ int main(int argc, char** argv) {
     }
 
     SPICE_SDK_D3D9_FRAME f{sizeof(f), dev, win, w, h};
-    const auto frames = [&](int n) { for (int i = 0; i < n; i++) { MSG m; while (PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE)) DispatchMessageW(&m); dev->Clear(0, nullptr, D3DCLEAR_TARGET, 0xFF303840, 1, 0); dev->BeginScene(); turn(); render(SPICE_SDK_D3D9_DRAW, &f, nullptr); dev->EndScene(); Sleep(8); } };
+    // As três maneiras de um jogo mostrar a imagem. O que ele tinha escolhido tem de ficar como estava.
+    bool kept = true;
+    int shown = 0;
+    const auto show = [&] {
+        if (!old) return;
+        IDirect3DTexture9* texture = nullptr;
+        IDirect3DSurface9 *mine = nullptr, *back = nullptr, *after = nullptr;
+        IDirect3DSwapChain9* chain = nullptr;
+        IDirect3DDevice9Ex* ex = nullptr;
+        dev->CreateTexture(64, 64, 1, D3DUSAGE_RENDERTARGET, D3DFMT_X8R8G8B8, D3DPOOL_DEFAULT, &texture, nullptr);
+        texture->GetSurfaceLevel(0, &mine);
+        dev->GetRenderTarget(0, &back);
+        dev->SetRenderTarget(0, mine);
+        dev->SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+        dev->QueryInterface(__uuidof(IDirect3DDevice9Ex), reinterpret_cast<void**>(&ex));
+        HRESULT ok = S_OK;
+        const int way = shown++ % 3;
+        if (way == 1 && ex) ok = ex->PresentEx(nullptr, nullptr, nullptr, nullptr, 0);
+        else if (way == 2 && SUCCEEDED(dev->GetSwapChain(0, &chain))) ok = chain->Present(nullptr, nullptr, nullptr, nullptr, 0);
+        else ok = dev->Present(nullptr, nullptr, nullptr, nullptr);
+        DWORD blend = 1;
+        D3DVIEWPORT9 view{};
+        dev->GetRenderTarget(0, &after);
+        dev->GetRenderState(D3DRS_ALPHABLENDENABLE, &blend);
+        dev->GetViewport(&view);
+        kept = kept && SUCCEEDED(ok) && after == mine && !blend && view.Width == 64;
+        dev->SetRenderTarget(0, back);
+        for (IUnknown* it : std::initializer_list<IUnknown*>{after, back, mine, texture, chain, ex}) if (it) it->Release();
+    };
+    const auto frames = [&](int n) { for (int i = 0; i < n; i++) { MSG m; while (PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE)) DispatchMessageW(&m); dev->Clear(0, nullptr, D3DCLEAR_TARGET, 0xFF303840, 1, 0); dev->BeginScene(); turn(); render(SPICE_SDK_D3D9_DRAW, &f, nullptr); dev->EndScene(); show(); Sleep(8); } };
     render(SPICE_SDK_D3D9_READY, &f, nullptr);
     frames(30);
     // Como o jogo: abre a pré-escuta de um mapa e depois a chart. Um ficheiro que não existe não conta.
@@ -100,5 +134,10 @@ int main(int argc, char** argv) {
     std::printf("musica final: %d, knob largado: %d\n", 1660 + at, !knob[0] && !knob[1]);
     const ULONG left = dev->Release();
     std::printf("captura %s, referencias por libertar: %lu\n", saved ? "guardada" : "FALHOU", left);
-    return saved && left == 0 ? 0 : 1;
+    if (old) {
+        // A janela guarda uma referência até o jogo fechar.
+        std::printf("spice2x antigo: estado do jogo %s\n", kept ? "intacto" : "ESTRAGADO");
+        return saved && kept && !problem ? 0 : 1;
+    }
+    return saved && left == 0 && !problem ? 0 : 1;
 }
