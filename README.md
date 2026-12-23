@@ -2,9 +2,17 @@
 
 A volforce calculator and chart recommender. Type a [Kamaitachi](https://kamai.tachi.ac) username and it shows your volforce, your best 50, your strongest skills, and which charts are most worth playing next.
 
-**Use it online: https://cibers6.github.io/vf-companion/**
-
 It runs entirely in your browser: no account, no server, no database. An optional [spice2x](https://github.com/spice2x/spice2x.github.io) plugin puts your session and the current chart in a window over the game, and lets your phone follow along.
+
+## How to use it
+
+**Without the game:** open https://cibers6.github.io/vf-companion/. There is nothing to install.
+
+**With the game (Windows, optional plugin):** download `vf-companion-<version>.zip` from the [latest release](https://github.com/CiberS6/vf-companion/releases/latest) and follow the [plugin guide](plugin/README.md). The app is already inside the zip, ready to use: **you do not need Node.js or `npm`**.
+
+Either way, your scores must already be on Kamaitachi. After importing new ones, press **Update** in the app. It starts in English; change the language with the 🌐 button.
+
+Want to change the code? See [Run the source code](#run-the-source-code).
 
 ## What it does
 
@@ -31,26 +39,22 @@ It is the same app, but **the online site and the app served by the plugin do no
 
 Use the plugin app when you play at home, and the online site anywhere else. Your scores are the same in both, because they come from Kamaitachi.
 
-## Run it on your PC
+## Run the source code
 
-You only need this to change the code. To just use the app, open the link above.
+**This is only for changing the code.** These commands do not work in the release zip, which has no source code.
 
-You need [Node.js](https://nodejs.org) 22 or newer.
+1. Install [Node.js](https://nodejs.org) 22 or newer.
+2. On the repository page, choose **Code > Download ZIP** and extract it, or clone the repository.
+3. Open a terminal in the folder that contains `package.json` and run:
 
 ```
 npm ci
 npm run dev
 ```
 
-Open `http://localhost:5173`. The app starts in English; change the language with the 🌐 button.
+4. Open `http://localhost:5173`.
 
-Either way, your scores must already be on Kamaitachi. After importing new ones, press **Update** in the app.
-
-## In-game plugin (optional, Windows)
-
-See [plugin/README.md](plugin/README.md) for what it does, how to install it and how to connect a phone.
-
-## Development
+### Other commands
 
 | Command | What it does |
 |---|---|

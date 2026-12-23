@@ -17,6 +17,8 @@ Goals, favourites, saved sessions and the current chart stay in sync between the
 
 ## Install
 
+Use the files from the release zip, `vf-companion-<version>.zip`. Everything is already built: you do not need Node.js or `npm`.
+
 1. Close the game.
 2. Copy `vfcompanion.dll` and the `vfcompanion` folder next to `spice64.exe`.
 3. Open `spicecfg.exe`, find **Inject DLL Hooks** (`-k`) and add `vfcompanion.dll`. Keep any hooks that are already there.
