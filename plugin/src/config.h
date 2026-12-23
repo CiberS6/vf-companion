@@ -1,0 +1,20 @@
+#pragma once
+#include <filesystem>
+#include <string>
+
+// Pasta "vfcompanion", ao lado do DLL: site, opções, chave dos aparelhos e última sessão.
+namespace config {
+struct Options {
+    int port = 8573;
+    /** Aceitar o telemóvel. Desligado, só este PC consegue ligar-se. */
+    bool lan = false;
+    float opacity = 0.92f;
+    /** Abrir a janela com o jogo. Desligado, só aparece com a tecla Home. */
+    bool open = false;
+};
+const std::filesystem::path& folder();
+Options load();
+void save(const Options& options);
+std::string read_file(const std::filesystem::path& path, size_t most);
+bool write_file(const std::filesystem::path& path, const std::string& text);
+}

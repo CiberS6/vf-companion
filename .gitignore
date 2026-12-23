@@ -1,0 +1,10 @@
+node_modules
+dist
+.cache
+tests/fixtures
+*.local
+*.log
+.claude/settings.local.json
+plugin/build
+plugin/platform-tools
+publish
