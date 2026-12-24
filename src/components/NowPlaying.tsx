@@ -1,39 +1,45 @@
 import { useContext, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
-import { COMPANION_POLL_MS, COMPANION_RETRY_MS } from "../config.ts";
+import { COMPANION_HIDDEN_MS, COMPANION_POLL_MS, COMPANION_RETRY_MS, LAST_PLAY_MS } from "../config.ts";
 import { useI18n } from "../i18n/index.tsx";
-import { describeChart, encodeBook, encodeGoals } from "../lib/chartBook.ts";
+import { describeChart, encodeBook, encodeGoals, encodeLast } from "../lib/chartBook.ts";
 import type { BookChart } from "../lib/chartBook.ts";
 import { findCompanion, gameNow, mayHaveCompanion, PAIRED_EVENT, pullGoals, pullNotes, pullNow, pullSession, pushBook, pushGoals, pushNotes } from "../lib/companion.ts";
 import { reconcile, withEdits } from "../lib/goals.ts";
 import type { Goals } from "../lib/goals.ts";
+import { formatScore, formatVf, LAMP_SHORT } from "../lib/format.ts";
+import { metBy, notePlay } from "../lib/lastPlay.ts";
+import { mergeMet } from "../lib/met.ts";
+import type { Met } from "../lib/met.ts";
 import type { ChartIndex } from "../lib/model.ts";
 import type { Player } from "../lib/player.ts";
 import { encodeNotes, marksOf, mergeNotes } from "../lib/notes.ts";
 import { companionToken, readNotes, readNotesVersion, writeNotes } from "../lib/storage.ts";
+import { later } from "../lib/timer.ts";
 import type { Marks } from "../lib/storage.ts";
 import { ChartButton } from "./ChartDialog.tsx";
 import { GoalsContext } from "./goals.tsx";
-import { ChartName } from "./ui.tsx";
+import { ChartName, ChartsById } from "./ui.tsx";
 
-/** Mapa em que o jogo está, para o telemóvel acompanhar. Também envia ao plugin o resumo dos mapas do jogador. */
-export function NowPlaying({ player, index, onGoals, onMarks }: { player: Player; index: ChartIndex; onGoals: (goals: Goals) => void; onMarks: (marks: Marks) => void }) {
+/** `background`: continuar ligado ao jogo com a página escondida atrás dele, para importar os scores.
+ * Mapa em que o jogo está, para o telemóvel acompanhar. Também envia ao plugin o resumo dos mapas do jogador. */
+export function NowPlaying({ player, index, background, onGoals, onMarks }: { player: Player; index: ChartIndex; background: boolean; onGoals: (goals: Goals, met: Met[]) => void; onMarks: (marks: Marks) => void }) {
   const { t } = useI18n();
   const now = useSyncExternalStore(gameNow.subscribe, gameNow.get);
-  const { goals } = useContext(GoalsContext);
-  const latest = useRef({ goals, onGoals, onMarks });
-  useEffect(() => { latest.current = { goals, onGoals, onMarks }; });
+  const { goals, met } = useContext(GoalsContext);
+  const latest = useRef({ goals, met, background, onGoals, onMarks });
+  useEffect(() => { latest.current = { goals, met, background, onGoals, onMarks }; });
 
   useEffect(() => {
     if (!mayHaveCompanion(location.hostname)) return;
     let open = true;
-    let timer = 0;
+    let timer = () => {};
     let running = false;
     /** Já houve ligação: se o jogo se calar, volta-se a tentar. */
     let linked = false;
     let rev = "";
     let sent = false;
-    // O último número é o formato do resumo. Muda com os scores, com as sessões lidas e com a lista de mapas.
-    const name = [player.data.user.id, player.data.fetchedAt, player.model?.recent?.size ?? 0, index.charts.length, 3].join("|");
+    // O 4 é o formato do resumo. Muda com os scores, com as sessões lidas, com a lista de mapas e com a última play.
+    const name = [player.data.user.id, player.data.fetchedAt, player.model?.recent?.size ?? 0, index.charts.length, 4, player.last?.scoreID ?? ""].join("|");
     const send = async (known: string) => {
       if (known === name) return;
       // O jogo é de outro jogador: tenta-se outra vez se este assumir a lista.
@@ -42,18 +48,18 @@ export function NowPlaying({ player, index, onGoals, onMarks }: { player: Player
       let pause = performance.now();
       for (const chart of index.charts) {
         rows.push(describeChart(chart, player, index));
-        // São milhares de mapas: aos bocados, para a página continuar a responder.
-        if (performance.now() - pause > 12) { await new Promise((done) => setTimeout(done)); pause = performance.now(); }
+        // São milhares de mapas: aos bocados, para a página continuar a responder. Escondida não: cada pausa podia durar um minuto.
+        if (!document.hidden && performance.now() - pause > 12) { await new Promise((done) => setTimeout(done)); pause = performance.now(); }
         if (!open) return;
       }
-      await pushBook(encodeBook(name, rows, player.summary.floor), companionToken);
+      await pushBook(encodeBook(name, rows, player.summary.floor, encodeLast(player, index, latest.current.goals)), companionToken);
     };
     /** O que já foi acertado com o jogo. */
-    let agreed: { rev: number; goals: Goals } | null = null;
+    let agreed: { rev: number; goals: Goals; met: Met[] } | null = null;
     const syncGoals = async () => {
       const game = gameNow.get();
-      const mine = latest.current.goals;
-      if (!game?.goals || (agreed?.rev === game.goals && agreed.goals === mine) || !(await isOwner(game.book, player))) return;
+      const { goals: mine, met: myMet } = latest.current;
+      if (!game?.goals || (agreed?.rev === game.goals && agreed.goals === mine && agreed.met === myMet) || !(await isOwner(game.book, player))) return;
       const remote = await pullGoals(companionToken);
       if (!open || !remote) return;
       const shared = { userId: player.data.user.id, readAt: player.data.fetchedAt, goals: mine };
@@ -61,12 +67,15 @@ export function NowPlaying({ player, index, onGoals, onMarks }: { player: Player
       const inGame = remote.shared ?? { ...shared, readAt: 0, goals: {} };
       const theirs = inGame.userId === shared.userId && Number(game.book.split("|")[0]) === shared.userId ? withEdits(inGame, remote.edits, index.charts) : inGame;
       const { goals: merged, push } = reconcile(shared, remote.shared || remote.edits.length ? theirs : null);
-      const rev = push || remote.edits.length ? await pushGoals(remote.rev, encodeGoals({ ...shared, goals: merged }, player, index), companionToken, remote.edits.length > 0) : remote.rev;
+      const theirMet = remote.shared?.userId === shared.userId ? remote.shared.met ?? [] : [];
+      const allMet = mergeMet(myMet, theirMet);
+      const newMet = mergeMet(theirMet, myMet) !== theirMet;
+      const rev = push || newMet || remote.edits.length ? await pushGoals(remote.rev, encodeGoals({ ...shared, goals: merged, met: allMet }, player, index), companionToken, remote.edits.length > 0) : remote.rev;
       // Se outro aparelho chegou primeiro, a volta seguinte lê os dele e volta a juntar.
       if (!open || rev === null) return;
-      agreed = { rev, goals: merged };
+      agreed = { rev, goals: merged, met: allMet };
       if (!sent) { sent = true; void send(game.book); }
-      if (merged !== mine) latest.current.onGoals(merged);
+      if (merged !== mine || allMet !== myMet) latest.current.onGoals(merged, allMet);
     };
     /** O mesmo para os favoritos, escondidos e partes marcadas, que são de quem está a jogar neste PC. */
     let noted: { rev: number; version: number } | null = null;
@@ -83,10 +92,10 @@ export function NowPlaying({ player, index, onGoals, onMarks }: { player: Player
       if (open && rev !== null) noted = { rev, version };
     };
     const loop = async () => {
-      if (!document.hidden) {
+      if (!document.hidden || latest.current.background) {
         const answer = await pullNow(rev, companionToken);
         if (!open) return;
-        if (answer === "offline") { running = false; gameNow.set(null); timer = window.setTimeout(wake, COMPANION_RETRY_MS); return; }
+        if (answer === "offline") { running = false; gameNow.set(null); timer = later(wake, COMPANION_RETRY_MS); return; }
         if (answer !== "same") {
           rev = answer.rev;
           gameNow.set(answer.now);
@@ -96,23 +105,24 @@ export function NowPlaying({ player, index, onGoals, onMarks }: { player: Player
         if (open) await syncNotes();
         if (!open) return;
       }
-      timer = window.setTimeout(() => void loop(), COMPANION_POLL_MS);
+      timer = later(() => void loop(), document.hidden ? COMPANION_HIDDEN_MS : COMPANION_POLL_MS);
     };
     const begin = async () => {
       if (running || !companionToken.get()) return;
-      window.clearTimeout(timer);
+      timer();
       running = true;
       const found = await findCompanion();
       if (!open) return;
       if (found) { linked = true; void loop(); return; }
       running = false;
-      if (linked) timer = window.setTimeout(wake, COMPANION_RETRY_MS);
+      if (linked || latest.current.background) timer = later(wake, COMPANION_RETRY_MS);
     };
     const wake = () => void begin();
     void begin();
     for (const event of ["focus", PAIRED_EVENT]) addEventListener(event, wake);
-    return () => { open = false; gameNow.set(null); window.clearTimeout(timer); for (const event of ["focus", PAIRED_EVENT]) removeEventListener(event, wake); };
-  }, [player, index]);
+    return () => { open = false; gameNow.set(null); timer(); for (const event of ["focus", PAIRED_EVENT]) removeEventListener(event, wake); };
+    // Ligar a importação automática com o jogo ainda fechado também o faz começar a procurar.
+  }, [player, index, background]);
 
   const rows = useMemo(() => (now?.gameID
     ? index.charts.filter((c) => c.gameID === now.gameID).map((c) => describeChart(c, player, index, goals[c.chartID]?.target)).sort((a, b) => a.slot - b.slot)
@@ -135,7 +145,24 @@ export function NowPlaying({ player, index, onGoals, onMarks }: { player: Player
           </li>
         ))}
       </ul>
+      <LastPlayLine player={player} />
     </section>
+  );
+}
+
+/** A play que chegou por último ao Kamaitachi. O plugin mostra a mesma na janela do jogo. */
+function LastPlayLine({ player: { last } }: { player: Player }) {
+  const { t } = useI18n();
+  const { goals } = useContext(GoalsContext);
+  const chart = useContext(ChartsById).get(last?.chartID ?? "");
+  if (!last || !chart || Date.now() - last.at > LAST_PLAY_MS) return null;
+  const { note, points } = notePlay(last);
+  return (
+    <div className="last-play">
+      <p className="hint">{t.companion.last.title}</p>
+      <ChartButton still chartID={last.chartID}><ChartName chartID={last.chartID} title={chart.title} difficulty={chart.difficulty} level={chart.levelNum} /></ChartButton>
+      <p><b>{formatScore(last.score)} {LAMP_SHORT[last.lamp]}</b> · {t.companion.last.notes[note](formatScore(points))}{last.gain > 0 && <> · <b className="gain">+{formatVf(last.gain)} VF</b></>}{metBy(last, goals[last.chartID]) && <> · {t.companion.last.goal}</>}</p>
+    </div>
   );
 }
 

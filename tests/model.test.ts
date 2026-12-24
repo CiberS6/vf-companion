@@ -5,7 +5,7 @@ import {
 } from "../src/lib/model.ts";
 import type { Sample } from "../src/lib/model.ts";
 import { checkGoal, easiestForGain, evaluateGoal, gainFor, goalTable, nextGoal, TABLE_LAMPS } from "../src/lib/goal.ts";
-import { difficultyOf, groupByMeter, jointProbability, lampChanceFor, lampProbability, meterFor, meterOf, meterRange, recommend, recommendUc, sameAsS } from "../src/lib/recommend.ts";
+import { difficultyOf, groupByMeter, jointProbability, lampChanceFor, lampProbability, meterFor, meterOf, meterRange, recommend, recommendUc, sameAs } from "../src/lib/recommend.ts";
 import { fitSkills, radarZScores, relativeSkills, skillEffect } from "../src/lib/skills.ts";
 import type { ChartEntry, Lamp, PbsBody } from "../src/lib/types.ts";
 import { summarizeVolforce } from "../src/lib/volforce.ts";
@@ -54,13 +54,13 @@ describe("modelo", () => {
     expect(scoreProbability(9_950_000, mu, 0.5)).toBeLessThan(0.5);
   });
   it("aproxima a previsão do PB nos charts já jogados", () => {
-    const m = { a: 0, b: 0.6, sigma: 0.5, count: 50, experience: 19, skills: null, skillsInPredictions: true };
+    const m = { a: 0, b: 0.6, sigma: 0.5, count: 50, experience: 19, easiest: 10, skills: null, skillsInPredictions: true };
     const f = { level: 19, d: 19, z: null };
     expect(predictLnError(m, f, null)).toBeCloseTo(11.4);
     expect(predictLnError(m, f, 9_900_000)).toBeCloseTo(0.5 * lnError(9_900_000) + 0.5 * 11.4);
   });
   it("sobe o erro mais depressa fora da experiência do jogador", () => {
-    const m = { a: 0, b: 0.4, sigma: 0.5, count: 50, experience: 16, skills: null, skillsInPredictions: true };
+    const m = { a: 0, b: 0.4, sigma: 0.5, count: 50, experience: 16, easiest: 10, skills: null, skillsInPredictions: true };
     expect(expectedLnError(m, { level: 16, d: 16, z: null })).toBeCloseTo(6.4);
     expect(expectedLnError(m, { level: 17, d: 17, z: null })).toBeCloseTo(6.4 + 0.75);
   });
@@ -280,7 +280,7 @@ describe("recomendações", () => {
     expect(["A", "B", "C", "D"].map((id) => top.features.get(id)!.d)).toEqual([20.2, 20.9, 19.3, 20.9]);
   });
   it("repetir um mapa no topo do jogador rende um pouco menos", () => {
-    const plain = { a: -8.5, b: 1.05, sigma: 0.5, count: 100, experience: 19, skills: null, skillsInPredictions: false };
+    const plain = { a: -8.5, b: 1.05, sigma: 0.5, count: 100, experience: 19, easiest: 10, skills: null, skillsInPredictions: false };
     const chance = (d: number) => { const f = { level: d, d, z: null }; const mid = 10_000_000 - Math.exp(predictLnError(plain, f, 9_700_000)); const { mu, sigma } = predict(plain, f, 9_700_000); return scoreProbability(mid, mu, sigma); };
     expect(chance(17)).toBeCloseTo(0.5);
     expect(chance(19)).toBeLessThan(0.45);
@@ -302,7 +302,7 @@ describe("recomendações", () => {
     }
   });
   it("nos níveis mais altos, repetir rende menos para qualquer jogador", () => {
-    const strong = { a: -8.5, b: 1.05, sigma: 0.5, count: 100, experience: 22, skills: null, skillsInPredictions: false };
+    const strong = { a: -8.5, b: 1.05, sigma: 0.5, count: 100, experience: 22, easiest: 10, skills: null, skillsInPredictions: false };
     const at = (level: number, pb: number | null) => { const { mu, sigma } = predict(strong, { level, d: 19, z: null }, pb); return scoreProbability(9_900_000, mu, sigma); };
     expect(at(19, 9_700_000)).toBeCloseTo(at(18.5, 9_700_000));
     expect(at(19.3, 9_700_000)).toBeLessThan(at(19, 9_700_000));
@@ -324,12 +324,19 @@ describe("recomendações", () => {
     }
   });
   it("compara com tirar S num mapa nunca jogado", () => {
-    const plain = { a: -8.5, b: 1.05, sigma: 0.5, count: 100, experience: 19, skills: null, skillsInPredictions: false };
+    const plain = { a: -8.5, b: 1.05, sigma: 0.5, count: 100, experience: 19, easiest: 10, skills: null, skillsInPredictions: false };
     const chance = (d: number) => { const { mu, sigma } = predict(plain, { level: d, d, z: null }, null); return scoreProbability(9_900_000, mu, sigma); };
-    for (const level of [17.5, 18.4, 19.3]) expect(sameAsS(chance(level), plain)).toBe(level);
-    expect(sameAsS(chance(15.25), plain)).toBe(15);
-    expect(sameAsS(chance(20.6), plain)).toBeNull();
-    expect(sameAsS(1, plain)).toBeNull();
+    for (const level of [17.5, 18.4, 19.3]) expect(sameAs(chance(level), plain)).toEqual({ grade: "S", level });
+    expect(sameAs(chance(15.25), plain)).toEqual({ grade: "S", level: 15 });
+    expect(sameAs(chance(20.6), plain)).toBeNull();
+    expect(sameAs(1, plain)).toBeNull();
+  });
+  it("a quem quase não tira S compara com uma grade dos mapas que joga", () => {
+    // Um S com esta hipótese, só abaixo do 14, que este jogador já não joga.
+    const weak = { a: 6.7, b: 0.4, sigma: 0.5, count: 150, experience: 17.6, easiest: 15.25, skills: null, skillsInPredictions: false };
+    const like = sameAs(0.09, weak)!;
+    expect(like.grade).not.toBe("S");
+    expect(like.level).toBeGreaterThanOrEqual(15);
   });
   it("sem estimativa, diz porquê e o mínimo de dificuldade", () => {
     expect(goal("NEW", 9_900_000, "EXCESSIVE CLEAR")).toMatchObject({ noEstimate: null, minDifficulty: null });

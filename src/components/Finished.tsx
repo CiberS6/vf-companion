@@ -10,7 +10,7 @@ import { SessionRecap } from "./SessionRecap.tsx";
 import { Notice } from "./ui.tsx";
 
 /** Lista toda feita: lembra de importar os scores e, num só botão, atualiza e mostra o resumo da sessão. */
-export function Finished({ player, onRefresh }: { player: Player; onRefresh: () => Promise<void> }) {
+export function Finished({ player, importing, onRefresh }: { player: Player; importing: boolean; onRefresh: () => Promise<void> }) {
   const { t } = useI18n();
   const { user } = player.data;
   const [session, setSession] = useState<PlaySession | null>(null);
@@ -30,7 +30,7 @@ export function Finished({ player, onRefresh }: { player: Player; onRefresh: () 
   return (
     <div className="card finished">
       <h3>{t.session.finished.title}</h3>
-      <p>{t.session.finished.text}</p>
+      {!importing && <p>{t.session.finished.text}</p>}
       <button type="button" className="ghost primary" disabled={state === "busy"} onClick={() => void update()}>{state === "busy" ? t.app.reading : t.session.finished.update}</button>
       {state === "none" && <Notice>{t.session.finished.none}</Notice>}
       {state !== "idle" && state !== "busy" && state !== "none" && <Notice tone="error">{t.errors[state](user.username)}</Notice>}

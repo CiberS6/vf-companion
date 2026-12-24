@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { formatChance, rich, useI18n } from "../i18n/index.tsx";
+import { MILESTONE_MAX } from "../config.ts";
 import { formatScore, formatVf, LAMP_SHORT } from "../lib/format.ts";
 import { nextMilestones, planMilestone } from "../lib/milestone.ts";
 import type { ChartIndex } from "../lib/model.ts";
@@ -43,7 +44,7 @@ function Milestone({ player }: { player: Player }) {
   const isCustom = choice >= milestones.length;
   const typed = Number(custom.trim().replace(",", "."));
   const target = isCustom ? (custom.trim() && Number.isFinite(typed) ? typed : NaN) : milestones[choice]!.total;
-  const valid = target > summary.total && target <= 25;
+  const valid = target > summary.total && target <= MILESTONE_MAX;
   const plan = useMemo(() => {
     if (!valid) return null;
     const pool = recommendations.filter((r) => r.meter <= maxMeter && !skipped.has(r.chart.chartID) &&
@@ -55,7 +56,7 @@ function Milestone({ player }: { player: Player }) {
     <>
       <div className="choices" role="group" aria-label={t.rank.goal}>
         {milestones.map((m, i) => (
-          <button type="button" key={m.label} aria-pressed={choice === i} onClick={() => setChoice(i)}>{m.label} <b>{formatVf(m.total)}</b></button>
+          <button type="button" key={m.total} aria-pressed={choice === i} onClick={() => setChoice(i)}>{m.label ?? t.rank.step} <b>{formatVf(m.total)}</b></button>
         ))}
         <button type="button" aria-pressed={isCustom} onClick={() => setChoice(milestones.length)}>{t.rank.other}</button>
       </div>

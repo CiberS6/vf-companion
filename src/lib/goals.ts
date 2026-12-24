@@ -1,12 +1,18 @@
+import type { Met } from "./met.ts";
 import type { SessionItem } from "./session.ts";
 import type { ChartEntry, Lamp } from "./types.ts";
 
 export interface Target { score: number; lamp: Lamp }
 /** Objetivo escolhido pelo jogador num mapa. `target` null = voltou ao sugerido; guarda-se para os outros aparelhos saberem. */
-export interface Choice { target: Target | null; at: number }
+export interface Choice {
+  target: Target | null;
+  at: number;
+  /** O recorde que havia quando se escolheu; null = nunca jogado. Falta até a app o ver. */
+  from?: Target | null;
+}
 /** Por chartID. */
 export type Goals = Readonly<Record<string, Choice>>;
-export interface SharedGoals { userId: number; readAt: number; goals: Goals }
+export interface SharedGoals { userId: number; readAt: number; goals: Goals; /** Objetivos já cumpridos; faltam numa versão antiga. */ met?: Met[] }
 
 /** Escolha feita na janela do jogo, que só conhece a música e "MXM 20". */
 export interface GameEdit { gameID: number; label: string; target: Target | null; at: number }
@@ -14,7 +20,8 @@ export interface GameEdit { gameID: number; label: string; target: Target | null
 export function cleanGoals(raw: unknown): Goals {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
   return Object.fromEntries(Object.entries(raw as Record<string, Choice | null>).filter(([, c]) =>
-    !!c && Number.isFinite(c.at) && (c.target === null || (Number.isFinite(c.target?.score) && typeof c.target?.lamp === "string")))) as Goals;
+    !!c && Number.isFinite(c.at) && (c.target === null || (Number.isFinite(c.target?.score) && typeof c.target?.lamp === "string"))
+    && (c.from == null || (Number.isFinite(c.from.score) && typeof c.from.lamp === "string")))) as Goals;
 }
 
 /** Fica, em cada mapa, com a escolha mais recente. Devolve `a` se `b` não trouxer nada de novo. */

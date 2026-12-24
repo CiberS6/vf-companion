@@ -13,6 +13,8 @@ struct Options {
     bool open = false;
     /** Perguntar ao GitHub se há uma versão nova quando o jogo abre. Nunca instala sozinho. */
     bool updates = true;
+    /** Abrir a app no browser do Windows com o jogo. */
+    bool app = false;
 };
 const std::filesystem::path& folder();
 Options load();

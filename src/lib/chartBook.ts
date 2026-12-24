@@ -1,7 +1,8 @@
 import { formatScore, formatVf, LAMP_SHORT } from "./format.ts";
 import { evaluateGoal, nextGoal } from "./goal.ts";
 import type { GoalResult } from "./goal.ts";
-import type { SharedGoals, Target } from "./goals.ts";
+import type { Goals, SharedGoals, Target } from "./goals.ts";
+import { metBy, notePlay } from "./lastPlay.ts";
 import type { ChartIndex } from "./model.ts";
 import type { Player } from "./player.ts";
 import { difficultyOf } from "./recommend.ts";
@@ -56,8 +57,17 @@ function describeGoal(goal: GoalResult) {
 }
 
 const cell = (text: string) => text.replace(/[\t\r\n]+/g, " ");
+/** A linha da última play, ou null se não houver ou se o mapa já saiu do jogo. */
+export function encodeLast({ last }: Player, index: ChartIndex, goals: Goals): string | null {
+  const chart = last && index.charts.find((c) => c.chartID === last.chartID);
+  if (!chart) return null;
+  const { note, points } = notePlay(last);
+  return ["L", String(last.at), chart.title, `${chart.difficulty} ${chart.levelNum}`, `${formatScore(last.score)} ${LAMP_SHORT[last.lamp]}`,
+    last.gain > 0 ? `+${formatVf(last.gain)}` : "", note, formatScore(points), metBy(last, goals[last.chartID]) ? "1" : "0"].map(cell).join("\t");
+}
+
 /** `floor`: VF do 50.º lugar, para o jogo calcular o ganho de um objetivo escolhido lá. */
-export function encodeBook(name: string, rows: BookChart[], floor?: number): string {
+export function encodeBook(name: string, rows: BookChart[], floor?: number, last?: string | null): string {
   const songs = new Map<number, BookChart[]>();
   for (const row of rows) songs.set(row.chart.gameID, [...(songs.get(row.chart.gameID) ?? []), row]);
   const lines = [...songs].flatMap(([id, list]) => [
@@ -65,7 +75,7 @@ export function encodeBook(name: string, rows: BookChart[], floor?: number): str
     ...list.sort((a, b) => a.slot - b.slot).map((r) =>
       ["C", String(id), String(r.slot), String(r.meter), `${r.chart.difficulty} ${r.chart.levelNum}`, r.record, r.goal, r.difficulty, r.gain]),
   ]);
-  return [cell(name), ...(floor === undefined ? [] : [`F\t${formatVf(floor)}`]), ...lines.map((l) => l.map(cell).join("\t"))].join("\n");
+  return [cell(name), ...(floor === undefined ? [] : [`F\t${formatVf(floor)}`]), ...(last ? [last] : []), ...lines.map((l) => l.map(cell).join("\t"))].join("\n");
 }
 
 /** Objetivos escolhidos: a primeira linha é para as apps, e as seguintes são as que o jogo mostra. */

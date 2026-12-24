@@ -1,4 +1,5 @@
 import { cleanGoals } from "./goals.ts";
+import { cleanMet } from "./met.ts";
 import type { GameEdit, SharedGoals } from "./goals.ts";
 import { cleanNotes, decodePlays } from "./notes.ts";
 import type { Notes, Play } from "./notes.ts";
@@ -80,6 +81,14 @@ export type PairResult = "ok" | "wrong" | "wait" | "offline";
 type Token = { get(): string; set(token: string): void };
 const BASE = "/companion";
 
+/**
+ * O servidor desta página deixou de responder: é a app do plugin com o jogo fechado. Em desenvolvimento há sempre
+ * resposta, mesmo sem plugin.
+ */
+export async function companionGone(): Promise<boolean> {
+  try { await fetch(`${BASE}/info`, { cache: "no-store" }); return false; } catch { return true; }
+}
+
 export async function findCompanion(): Promise<boolean> {
   try {
     const res = await fetch(`${BASE}/info`);
@@ -149,6 +158,8 @@ export interface Now {
   notes: number;
   /** Hora da última play que o jogo viu; 0 se nenhuma, null num plugin antigo. */
   played: number | null;
+  /** Hora a que o jogo abriu; null num plugin antigo. */
+  started: number | null;
 }
 /** Música em que o jogo está. "same" se nada mudou desde `rev`. */
 export async function pullNow(rev: string, token: Token): Promise<{ rev: string; now: Now } | "same" | "offline"> {
@@ -156,8 +167,8 @@ export async function pullNow(rev: string, token: Token): Promise<{ rev: string;
     const res = await fetch(`${BASE}/now?rev=${rev}`, { headers: { "X-Companion-Token": token.get() } });
     if (res.status === 204) return "same";
     if (!res.ok) return "offline";
-    const [next = "", id, slot, book = "", state, target, goals, notes, played] = (await res.text()).split("\n");
-    return { rev: next, now: { gameID: Number(id) || 0, slot: Number(slot) || 0, book, pick: { state: PICK_STATES[Number(state)] ?? "idle", gameID: Number(target) || 0 }, goals: Number(goals) || 0, notes: Number(notes) || 0, played: played === undefined ? null : Number(played) || 0 } };
+    const [next = "", id, slot, book = "", state, target, goals, notes, played, started] = (await res.text()).split("\n");
+    return { rev: next, now: { gameID: Number(id) || 0, slot: Number(slot) || 0, book, pick: { state: PICK_STATES[Number(state)] ?? "idle", gameID: Number(target) || 0 }, goals: Number(goals) || 0, notes: Number(notes) || 0, played: played === undefined ? null : Number(played) || 0, started: Number(started) || null } };
   } catch { return "offline"; }
 }
 export async function pushBook(body: string, token: Token): Promise<boolean> {
@@ -186,7 +197,7 @@ export function decodeEdits(lines: string[]): GameEdit[] {
 export function decodeGoals(line: string): SharedGoals | null {
   try {
     const raw = JSON.parse(line) as SharedGoals | null;
-    return raw && Number.isFinite(raw.userId) && Number.isFinite(raw.readAt) ? { userId: raw.userId, readAt: raw.readAt, goals: cleanGoals(raw.goals) } : null;
+    return raw && Number.isFinite(raw.userId) && Number.isFinite(raw.readAt) ? { userId: raw.userId, readAt: raw.readAt, goals: cleanGoals(raw.goals), ...(raw.met && { met: cleanMet(raw.met) }) } : null;
   } catch { return null; }
 }
 /** Devolve o número novo, ou null se outro aparelho chegou primeiro ou se não respondeu. */

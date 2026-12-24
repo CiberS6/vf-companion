@@ -56,7 +56,7 @@ SPICE_SDK_ENTRY_POINT spice_sdk_entry_point(spice_sdk_init_func* init) {
     info(line);
     const auto options = config::load();
     if (const auto said = update::finish(); !said.empty()) info(said.c_str());
-    server::start(options.port, options.lan);
+    server::start(options.port, options.lan, options.app);
     update::start(options.updates);
     // Sem janela, o site funciona na mesma, e é aqui que se encontra o código.
     if (!window) {

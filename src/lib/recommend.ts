@@ -56,26 +56,31 @@ export const meterRange = (meter: Meter): [number, number] =>
   [meter === 1 ? 1 : METER_LIMITS[meter - 2]! + 0.1, METER_LIMITS[meter - 1] ?? 10];
 
 /**
- * O nível de um mapa nunca jogado onde tirar S tem a mesma hipótese. Supõe um radar normal para o nível.
+ * Uma grade e o nível de um mapa nunca jogado onde tirá-la tem a mesma hipótese. Supõe um radar normal para o nível.
+ * Usa a melhor grade que calhe nos níveis que o jogador joga: quem quase não tem S não percebe nada com "um S num 13".
  * null fora do que o modelo conhece.
  */
-export function sameAsS(p: number, model: PlayerModel): number | null {
-  const chance = (d: number) => {
-    const { mu, sigma } = predict(model, { level: d, d, z: RADAR_KEYS.map(() => 0) }, null);
-    return scoreProbability(S_SCORE, mu, sigma);
-  };
-  let low = EASIEST_COMPARED;
-  let high = Math.min(HARDEST_LEVEL, model.experience + MAX_REACH);
-  if (p >= chance(low) || p < chance(high)) return null;
-  for (let i = 0; i < 20; i++) {
-    const mid = (low + high) / 2;
-    if (chance(mid) > p) low = mid; else high = mid;
+export function sameAs(p: number, model: PlayerModel): { grade: string; level: number } | null {
+  for (const [score, grade] of COMPARED_GRADES) {
+    const chance = (d: number) => {
+      const { mu, sigma } = predict(model, { level: d, d, z: RADAR_KEYS.map(() => 0) }, null);
+      return scoreProbability(score, mu, sigma);
+    };
+    let low = model.easiest;
+    let high = Math.min(HARDEST_LEVEL, model.experience + MAX_REACH);
+    // Mais difícil do que esta grade no topo do jogador: uma grade mais baixa ainda ficava mais longe.
+    if (p < chance(high)) return null;
+    if (p >= chance(low)) continue;
+    for (let i = 0; i < 20; i++) {
+      const mid = (low + high) / 2;
+      if (chance(mid) > p) low = mid; else high = mid;
+    }
+    // Até ao 16 só há níveis inteiros, e a dificuldade deles é o nível mais 0.25.
+    return { grade, level: low < 17 ? Math.round(low - 0.25) : Math.round(low * 10) / 10 };
   }
-  // Até ao 16 só há níveis inteiros, e a dificuldade deles é o nível mais 0.25.
-  return low < 17 ? Math.round(low - 0.25) : Math.round(low * 10) / 10;
+  return null;
 }
-const S_SCORE = 9_900_000;
-const EASIEST_COMPARED = 10;
+const COMPARED_GRADES = [[9_900_000, "S"], [9_800_000, "AAA+"], [9_700_000, "AAA"], [9_500_000, "AA+"], [9_300_000, "AA"], [9_000_000, "A+"]] as const;
 const HARDEST_LEVEL = 20.9;
 
 /** As melhores de cada nível do medidor, para as fáceis não esconderem as difíceis nem o contrário. */

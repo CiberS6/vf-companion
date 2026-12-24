@@ -98,6 +98,8 @@ export interface PlayerModel {
   count: number;
   /** Dificuldade até onde há experiência suficiente para confiar na reta. */
   experience: number;
+  /** O mesmo do lado fácil: abaixo disto não há mapas que cheguem para comparar. */
+  easiest: number;
   /** null com poucos PBs. */
   skills: SkillFit | null;
   /** Se as skills entram nas previsões ou são só informação. */
@@ -165,7 +167,8 @@ export function fitModel(samples: Sample[], skillsInPredictions: boolean): Playe
   const skills = fitSkills(samples.map((s) => ({ z: s.z, r: a + b * s.d - s.y })));
   const hardest = samples.map((s) => s.d).sort((x, y) => y - x);
   const experience = hardest[Math.min(EXPERIENCE_RANK, hardest.length) - 1]!;
-  const model = { a, b, experience, sigma: 1, count: samples.length, skills, skillsInPredictions };
+  const easiest = hardest[Math.max(0, hardest.length - EXPERIENCE_RANK)]!;
+  const model = { a, b, experience, easiest, sigma: 1, count: samples.length, skills, skillsInPredictions };
   return { ...model, sigma: robustSigma(samples.map((s) => s.y - expectedLnError(model, s))) };
 }
 

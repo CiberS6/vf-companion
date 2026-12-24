@@ -39,7 +39,7 @@ function describe(t: Messages, b: Block): string {
   ].filter(Boolean).join(" · ");
 }
 
-export function Session({ player, index, onRefresh }: { player: Player; index: ChartIndex; onRefresh: () => Promise<void> }) {
+export function Session({ player, index, importing, onRefresh }: { player: Player; index: ChartIndex; importing: boolean; onRefresh: () => Promise<void> }) {
   const { t } = useI18n();
   const userId = player.data.user.id;
   const { hidden } = useContext(MarksContext);
@@ -190,7 +190,7 @@ export function Session({ player, index, onRefresh }: { player: Player; index: C
         </div>
       </div>
       <CompanionBar {...link} />
-      {rows.length > 0 && done === rows.length && <Finished player={player} onRefresh={onRefresh} />}
+      {rows.length > 0 && done === rows.length && <Finished player={player} importing={importing} onRefresh={onRefresh} />}
       {undo && (
         <div className="notice undo" role="status">
           <span>{undo.text}</span>

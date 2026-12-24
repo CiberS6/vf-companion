@@ -41,6 +41,11 @@ export const MIN_RADAR_COVERAGE = 0.99;
 export const MIN_CHART_RATIO = 0.95;
 /** Usado só quando não há geração anterior com que comparar. */
 export const MIN_CHARTS = 8000;
+/** A lista do site online, que muda todos os dias. É a que a app do plugin vai buscar. */
+export const ONLINE_CHARTS_URL = "https://cibers6.github.io/vf-companion/charts.json";
+/** De quanto em quanto tempo se pergunta por uma lista nova, e quanto se espera por ela ao abrir a app. */
+export const CHARTS_CHECK_MS = 6 * 3600_000;
+export const CHARTS_WAIT_MS = 5000;
 
 // --- Modelo de score (Fase 3) ---
 
@@ -245,7 +250,13 @@ export const GROUP_MAX = 15;
 export const PROGRESS_LEVELS = 6;
 
 /** De quanto em quanto tempo a sessão se compara com a do plugin do jogo. */
+/** De quanto em quanto tempo a app do plugin vê se o jogo ainda está aberto. */
+export const GAME_CLOSED_POLL_MS = 15000;
 export const COMPANION_POLL_MS = 700;
+/** O mesmo com a página escondida atrás do jogo, só para quem importa scores sozinho. */
+export const COMPANION_HIDDEN_MS = 5000;
+/** A última play deixa de aparecer no mapa atual passado este tempo. O plugin tem o mesmo valor (overlay.cpp). */
+export const LAST_PLAY_MS = 12 * 3600_000;
 /** Se o jogo deixar de responder, de quanto em quanto tempo se volta a tentar. */
 export const COMPANION_RETRY_MS = 5000;
 /** Porta do plugin neste PC, para a versão de desenvolvimento o encontrar. */
@@ -259,3 +270,35 @@ export const UPDATE_POLL_MS = 1500;
 
 /** Uma sessão do Kamaitachi acabada há mais tempo do que isto não é a de hoje. */
 export const SESSION_RECENT_MS = 12 * 60 * 60 * 1000;
+
+// --- Página Hoje ---
+
+/** Entre um grau e o seguinte há metas de tanto em tanto. De Cyan a Crimson os próprios graus já são assim. */
+export const MILESTONE_STEP = 0.25;
+/** Maior total que se pode pedir. */
+export const MILESTONE_MAX = 25;
+/** Scores lidos com menos tempo do que isto entre si contam como a mesma visita. */
+export const VISIT_GAP_MS = 6 * 60 * 60 * 1000;
+/** Jogadores de quem se guarda o estado da última visita. */
+export const VISIT_PLAYERS = 2;
+/** Objetivos cumpridos guardados por jogador. */
+export const MET_MAX = 200;
+
+// --- Porquê este mapa ---
+
+/** Quanto um atributo tem de se destacar no mapa, em desvios padrão, para ser um motivo. */
+export const WHY_SKILL_Z = 0.8;
+/** Quanto o S tem de ser mais fácil do que o normal no mesmo nível, na escala dos níveis. */
+export const WHY_EASY_S = 0.15;
+
+// --- Importar scores para o Kamaitachi ---
+
+/** De quanto em quanto tempo se pergunta se a importação já acabou, e quando se desiste de esperar. */
+export const IMPORT_POLL_MS = 2_000;
+export const IMPORT_TIMEOUT_MS = 180_000;
+/** Logo a seguir ao pedido, o Kamaitachi ainda pode não conhecer a importação. */
+export const IMPORT_START_MS = 15_000;
+/** O jogo conta uma play a meio da música: espera-se por ela acabar e chegar à rede. */
+export const IMPORT_AFTER_PLAY_MS = 90_000;
+/** Descanso mínimo entre importações automáticas: cada uma lê os scores todos do jogador. */
+export const IMPORT_GAP_MS = 150_000;

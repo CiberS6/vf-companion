@@ -379,7 +379,29 @@ void marked(const notes::Parts& parts) {
     ImGui::PopStyleColor();
 }
 
-void current() {
+/** Passado este tempo já não interessa. É o LAST_PLAY_MS da app. */
+constexpr long long LAST_PLAY_MS = 12 * 3600'000LL;
+
+/** A última play, quando o score chega ao Kamaitachi. O plugin não a lê do jogo: é a app que a envia. */
+void last_play() {
+    const auto play = server::last_play();
+    const auto now = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+    if (!play->at || now - play->at > LAST_PLAY_MS) return;
+    ImGui::Spacing();
+    ImGui::Separator();
+    ImGui::TextColored(SOFT, "Last play");
+    right(play->label, LIME);
+    ImGui::TextWrapped("%s", play->title.c_str());
+    ImGui::TextUnformatted(play->result.c_str());
+    right(play->gain.empty() ? "" : play->gain + " VF", LIME);
+    const auto& n = play->note;
+    const std::string text = n == "first" ? "First play" : n == "score" ? "New record, +" + play->points : n == "clear" ? "New clear"
+        : n == "below" ? play->points + " below your record" : n == "same" ? "Same as your record" : "";
+    ImGui::TextColored(n == "below" || n == "same" ? SOFT : LIME, "%s", text.c_str());
+    if (play->goal) right("Goal achieved", LIME);
+}
+
+void current_map() {
     if (!song) { ImGui::TextWrapped("Stop on a song to see your records and the next goal."); return; }
     const auto all = server::charts();
     const auto found = all->find(song);
@@ -413,6 +435,11 @@ void current() {
         if (const auto parts = noted->parts.find({song, usual.label}); parts != noted->parts.end()) marked(parts->second);
         if (faded) ImGui::PopStyleVar();
     }
+}
+
+void current() {
+    current_map();
+    last_play();
 }
 
 void go(int row) {
@@ -585,7 +612,8 @@ void connection() {
     }
     ImGui::SliderFloat("Opacity", &options.opacity, 0.3f, 1.0f, "%.2f", ImGuiSliderFlags_NoInput | ImGuiSliderFlags_AlwaysClamp);
     if (ImGui::IsItemDeactivatedAfterEdit()) config::save(options);
-    if (ImGui::Checkbox("Open when the game starts", &options.open)) config::save(options);
+    if (ImGui::Checkbox("Show this window when the game starts", &options.open)) config::save(options);
+    if (ImGui::Checkbox("Open the app in the browser when the game starts", &options.app)) config::save(options);
     updates();
     ImGui::TextColored(SOFT, "%s, plugin %s. Home: show / hide", game, VF_VERSION);
 }

@@ -1,21 +1,25 @@
+import { MILESTONE_MAX, MILESTONE_STEP } from "../config.ts";
 import type { Recommendation } from "./recommend.ts";
 import { B50_SIZE, nextClassAt, volforceClass } from "./volforce.ts";
 import type { VolforceSummary } from "./volforce.ts";
 
 export interface Milestone {
-  label: string;
+  /** O grau, ou null numa meta intermédia, que não é um grau do jogo. */
+  label: string | null;
   total: number;
 }
 
 const milli = (vf: number) => Math.round(vf * 1000);
 
-/** O próximo grau e, se for outro, o início da próxima classe. */
+/** A próxima meta intermédia, se vier antes do próximo grau, o próximo grau e, se for outro, o início da próxima classe. */
 export function nextMilestones(total: number): Milestone[] {
   const out: Milestone[] = [];
   const now = volforceClass(total);
+  const step = (Math.floor(milli(total) / milli(MILESTONE_STEP)) + 1) * MILESTONE_STEP;
+  if (step <= MILESTONE_MAX && step < (nextClassAt(total)?.next ?? Infinity)) out.push({ label: null, total: step });
   for (let at = nextClassAt(total); at; at = nextClassAt(at.next)) {
     const { name, tier } = volforceClass(at.next);
-    if (!out.length || name !== now.name) out.push({ label: `${name} ${tier}`, total: at.next });
+    if (!out.some((m) => m.label) || name !== now.name) out.push({ label: `${name} ${tier}`, total: at.next });
     if (name !== now.name) break;
   }
   return out;

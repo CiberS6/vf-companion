@@ -9,7 +9,7 @@ import type { ApiUser, ChartEntry, Lamp, PlaySession } from "../src/lib/types.ts
 const chart = (chartID: string, d: number): ChartEntry =>
   ({ chartID, gameID: 1, title: chartID, artist: "", aliases: [], difficulty: "MXM", levelNum: 18, sTier: d, radar: null, maxEx: null, maxChain: null, jacket: null });
 const index = buildChartIndex([...Array.from({ length: 60 }, (_, i) => chart(`N${i}`, 18)), chart("FAR", 25)]);
-const model: PlayerModel = { a: lnError(9_900_000) - 18, b: 1, sigma: 0.5, count: 100, experience: 19, skills: null, skillsInPredictions: false };
+const model: PlayerModel = { a: lnError(9_900_000) - 18, b: 1, sigma: 0.5, count: 100, experience: 19, easiest: 10, skills: null, skillsInPredictions: false };
 const scoreAt = (sigmas: number) => Math.round(10_000_000 - Math.exp(lnError(9_900_000) + sigmas * 0.5));
 const session = (id: string, plays: [string, number, boolean][]) => ({
   session: { sessionID: id, timeStarted: 1, timeEnded: 2 },

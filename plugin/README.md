@@ -2,10 +2,10 @@
 
 A plugin for [spice2x](https://github.com/spice2x/spice2x.github.io) that shows a small window over the game and serves the VF Companion app to your PC and phone.
 
-- **Current map**: your record, the next goal and the parts you marked for practice
+- **Current map**: your record, the next goal, your last play once it reaches Kamaitachi, and the parts you marked for practice
 - **Session**: today's list, with buttons to go to the previous or next chart
 - **Random**: draws a chart from the levels and difficulties you pick
-- **Settings**: updates, the connection code, phone access, opacity and whether the window opens with the game
+- **Settings**: updates, the connection code, phone access, opacity, and what opens with the game
 
 Goals, favourites, saved sessions and the current chart stay in sync between the game, your PC and your phone.
 
@@ -24,7 +24,7 @@ Use the files from the release zip, `vf-companion-<version>.zip`. Everything is 
 1. Close the game.
 2. Copy `vfcompanion.dll` and the `vfcompanion` folder next to `spice64.exe`.
 3. Open `spicecfg.exe`, find **Inject DLL Hooks** (`-k`) and add `vfcompanion.dll`. Keep any hooks that are already there.
-4. Start the game. The window opens on its own the first time only. After that, press **Home** to show or hide it. To always start with it open, turn on **Open when the game starts** in **Settings**.
+4. Start the game. The window opens on its own the first time only. After that, press **Home** to show or hide it. To always start with it open, turn on **Show this window when the game starts** in **Settings**.
 
 If you use an overlay or antivirus that blocks unsigned DLLs, you may have to allow this one. If you would rather not trust a ready-made file, build it from source as described below.
 
@@ -35,6 +35,14 @@ If you use an overlay or antivirus that blocks unsigned DLLs, you may have to al
 3. Open the **Session** tab and type the 6-digit code from the plugin's **Settings** tab.
 
 Each device needs the code only once.
+
+To skip the first step from then on, turn on **Open the app in the browser when the game starts** in the plugin's **Settings**. It uses your default browser and opens the last player you viewed there. If the app is already open on this PC, it does not open another tab.
+
+### Import scores by itself
+
+In the app, open **Import scores from CG** under your profile and follow the steps. Once an import made with the button has worked, the app can also import after each song and when the game starts. You can turn each one on or off.
+
+The page has to stay open, but it can be behind the game. When new scores arrive, the record in the **Current map** tab changes too, and **Last play** shows the score, the difference to your record and the volforce it gave. It appears a few minutes after the song, not on the result screen: the score comes from Kamaitachi, never from the game. The app asks for one import at most every two and a half minutes, well below Kamaitachi's limit of 5 per minute.
 
 Use this address, not the [online site](https://cibers6.github.io/vf-companion/), when you want to control the game. The online site cannot connect to the plugin, and what you save there does not appear in the game.
 
@@ -59,7 +67,7 @@ Use this if the Wi-Fi is weak. It creates no network, so it does not disturb the
 - **Update by hand** (older versions, or if the button fails): close the game, replace `vfcompanion.dll` and delete the `vfcompanion/site` folder before copying the new one.
 - **Remove**: take `vfcompanion.dll` out of **Inject DLL Hooks**, then delete it and the `vfcompanion` folder.
 
-The chart list inside the plugin only changes when you install a newer version.
+When you open it, the app looks for a newer chart list by itself, at most once every six hours, so new charts appear without installing anything. It downloads the list from the online site on GitHub, which takes it from Tachi every day. It sends nothing about you, but GitHub sees your IP address. Without internet it uses the last list it has. A new chart only appears after Tachi adds it.
 
 To find new versions, the plugin asks GitHub once each time the game starts. It sends nothing about you or your scores, but GitHub sees your IP address, as any website does. It never installs anything until you press the button, and it checks that the download matches the one GitHub lists. To stop it asking, turn off **Look for updates when the game starts**.
 

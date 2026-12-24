@@ -3,13 +3,14 @@ import { useI18n } from "../i18n/index.tsx";
 import { formatScore, formatVf, LAMP_SHORT } from "../lib/format.ts";
 import { evaluateGoal } from "../lib/goal.ts";
 import type { Goals, Target } from "../lib/goals.ts";
+import type { Met } from "../lib/met.ts";
 import type { ChartIndex } from "../lib/model.ts";
 import type { Player } from "../lib/player.ts";
 import type { ChartEntry } from "../lib/types.ts";
 import { Odds } from "./ui.tsx";
 
 /** Objetivos escolhidos pelo jogador, um por mapa. */
-export const GoalsContext = createContext<{ goals: Goals; choose: (chartID: string, target: Target | null) => void }>({ goals: {}, choose: () => {} });
+export const GoalsContext = createContext<{ goals: Goals; met: Met[]; choose: (chartID: string, target: Target | null) => void }>({ goals: {}, met: [], choose: () => {} });
 
 /** O objetivo do jogador num mapa, se tiver um por cumprir. */
 export function MyGoal({ chart, player, index }: { chart: ChartEntry; player: Player; index: ChartIndex }) {

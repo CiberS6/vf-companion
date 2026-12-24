@@ -20,6 +20,7 @@
 
 #include "config.h"
 #include "goal.h"
+#include "launch.h"
 #include "overlay.h"
 #include "steps.h"
 #include "update.h"
@@ -30,6 +31,7 @@ using Clock = std::chrono::steady_clock;
 constexpr size_t MAX_HEAD = 8 * 1024, MAX_BODY = 4 * 1024 * 1024, MAX_SESSION = 128 * 1024, MAX_FILE = 32 * 1024 * 1024;
 constexpr size_t MAX_CLIENTS = 24, MAX_ROWS = 200, MAX_PLAYS = 200;
 constexpr int MAX_WRONG = 5;
+constexpr auto APP_WAIT = std::chrono::seconds(12);
 constexpr auto LOCKED_FOR = std::chrono::seconds(30);
 
 std::mutex lock;  // protege tudo até "clients"
@@ -49,6 +51,7 @@ int wrong = 0;
 std::shared_ptr<const book::Book> chart_book = std::make_shared<book::Book>();
 /** Quem enviou o resumo e quando, para a app saber se tem de o enviar outra vez. */
 std::string book_name;
+std::shared_ptr<const book::Last> newest = std::make_shared<book::Last>();
 /** Objetivos escolhidos: o texto tal como a app o enviou, e o que se mostra. */
 std::string goals_text;
 std::shared_ptr<const book::Book> goal_book = std::make_shared<book::Book>();
@@ -66,6 +69,11 @@ Clock::time_point locked_until;
 std::set<SOCKET> clients;
 
 std::atomic_bool stopping = false, want_lan = false, is_lan = false, is_running = false;
+/** Já há uma página da app aberta neste PC. */
+std::atomic_bool app_here = false;
+bool open_app = false;
+/** Hora a que o jogo abriu, em milissegundos: a app importa os scores uma vez por cada. */
+long long started_at = 0;
 int port_number = 0;
 /** Nunca é destruída: se o jogo fechar sem avisar o plugin, uma std::thread por juntar fechava o programa com erro. */
 std::thread& listener = *new std::thread;
@@ -165,7 +173,8 @@ const char* type_of(const std::string& path) {
 
 Reply site_file(const Request& r) {
     std::string path = r.path;
-    if (path == "/") path = "/index.html";
+    // "/last" é a mesma página: diz à app que abra o último jogador.
+    if (path == "/" || path == "/last") path = "/index.html";
     const bool plain = path.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-/") == std::string::npos;
     if (!plain || path.find("..") != std::string::npos || path.find("//") != std::string::npos) return {404, "text/plain", "not found"};
     const auto file = config::folder() / L"site" / std::filesystem::path(path.substr(1));
@@ -288,6 +297,7 @@ Reply put_charts(const Request& r) {
     chart_book = std::move(next);
     book_name = name;
     fiftieth = book::floor_of(r.body);
+    newest = std::make_shared<const book::Last>(book::last_of(r.body));
     rebuild_goals();
     now_revision++;
     return {200, "text/plain", "ok"};
@@ -299,7 +309,7 @@ Reply now(const Request& r) {
     if (r.query == "rev=" + rev) return {204, "text/plain", ""};
     return {200, "text/plain; charset=utf-8", rev + "\n" + std::to_string(now_id) + "\n" + std::to_string(now_slot) + "\n" + book_name
         + "\n" + std::to_string(pick_state) + "\n" + std::to_string(pick_id) + "\n" + std::to_string(goals_revision)
-        + "\n" + std::to_string(notes_revision) + "\n" + std::to_string(plays.empty() ? 0 : plays.back().at)};
+        + "\n" + std::to_string(notes_revision) + "\n" + std::to_string(plays.empty() ? 0 : plays.back().at) + "\n" + std::to_string(started_at)};
 }
 
 Reply notes_of(const Request& r) {
@@ -380,6 +390,7 @@ Reply answer(const Request& r) {
     const bool get = r.method == "GET", put = r.method == "PUT";
     if (((r.path == "/companion/session" || r.path == "/companion/goals" || r.path == "/companion/notes" || r.path == "/companion/update") && (get || put)) || ((r.path == "/companion/now" || r.path == "/companion/plays") && get) || ((r.path == "/companion/charts" || r.path == "/companion/pick") && put)) {
         { std::lock_guard hold(lock); if (!same(r.token, token)) return {401, "text/plain", "pair first"}; }
+        if (r.host.starts_with("localhost") || r.host.starts_with("127.")) app_here = true;
         if (r.path == "/companion/notes") return notes_of(r);
         if (r.path == "/companion/update") return updates(r);
         if (r.path == "/companion/plays") return plays_of();
@@ -488,7 +499,12 @@ void listen_loop() {
     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
     SOCKET s = INVALID_SOCKET;
     auto looked = Clock::now();
+    const auto began = looked;
+    int launched = 0;
     while (!stopping) {
+        // Uma página que tenha ficado aberta procura o jogo de 5 em 5 segundos: assim não se abre outra.
+        if (open_app && is_running && !launched && Clock::now() - began > APP_WAIT) { launched = 1; if (!app_here) launch::app(port_number); }
+        if (launched == 1 && Clock::now() - began > APP_WAIT + std::chrono::seconds(10)) { launched = 2; launch::done(); }
         // O cabo ou o hotspot podem ser ligados a meio.
         if (is_lan && is_running && Clock::now() - looked > std::chrono::seconds(3)) {
             auto found = find_addresses();
@@ -555,11 +571,13 @@ std::vector<Row> parse_rows(const std::string& body) {
     return out;
 }
 
-void start(int port, bool lan) {
+void start(int port, bool lan, bool with_app) {
     WSADATA data;
     if (WSAStartup(MAKEWORD(2, 2), &data) != 0) { problem = "No network"; return; }
     port_number = port;
     want_lan = lan;
+    open_app = with_app;
+    started_at = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
     const auto file = config::folder() / L"token.txt";
     token = config::read_file(file, 200);
     if (token.size() != 40) {
@@ -572,6 +590,7 @@ void start(int port, bool lan) {
         chart_book = std::make_shared<const book::Book>(book::parse(text));
         book_name = first_line(text);
         fiftieth = book::floor_of(text);
+        newest = std::make_shared<const book::Last>(book::last_of(text));
     }
     goals_text = config::read_file(config::folder() / L"goals.txt", MAX_BODY);
     edits = parse_edits(config::read_file(config::folder() / L"goal-edits.txt", MAX_SESSION));
@@ -630,6 +649,11 @@ void set_pick(int state, int game_id) {
 std::shared_ptr<const book::Book> charts() {
     std::lock_guard hold(lock);
     return chart_book;
+}
+
+std::shared_ptr<const book::Last> last_play() {
+    std::lock_guard hold(lock);
+    return newest;
 }
 
 double floor_vf() {

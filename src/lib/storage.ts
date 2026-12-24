@@ -1,12 +1,19 @@
-import { HISTORY_DAYS } from "../config.ts";
+import type { LastPlay } from "./lastPlay.ts";
+import { HISTORY_DAYS, VISIT_PLAYERS } from "../config.ts";
 import { cleanBlocks, cleanNames, DEFAULT_BLOCKS, isSession } from "./session.ts";
 import type { Block, PhaseNames, SessionItem } from "./session.ts";
 import { cleanGoals, mergeGoals } from "./goals.ts";
 import type { Goals } from "./goals.ts";
+import { cleanMet, mergeMet } from "./met.ts";
+import type { Met } from "./met.ts";
+import { addVisit } from "./visits.ts";
+import type { Snapshot, Visits } from "./visits.ts";
 import { cleanSaved, mergeSaved } from "./savedSessions.ts";
 import type { SavedSession } from "./savedSessions.ts";
 import { cleanChoice } from "./random.ts";
 import type { RandomChoice } from "./random.ts";
+import { isImportSetup } from "./importer.ts";
+import type { ImportSetup } from "./importer.ts";
 import { cleanNotes, isPart, marksOf } from "./notes.ts";
 import type { Notes, PartNote } from "./notes.ts";
 import type { Part } from "./chartParts.ts";
@@ -81,7 +88,7 @@ export interface HistoryPoint {
   at: number;
   total: number;
 }
-const isPoint = (p: unknown): p is HistoryPoint =>
+export const isPoint = (p: unknown): p is HistoryPoint =>
   !!p && Number.isFinite((p as HistoryPoint).at) && Number.isFinite((p as HistoryPoint).total);
 const day = (at: number) => new Date(at).toDateString();
 
@@ -99,10 +106,19 @@ export function fromSnapshots(snapshots: ApiSnapshot[], now: HistoryPoint): Hist
   return addToHistory(past.sort((a, b) => a.at - b.at).filter((p, i, all) => !all[i + 1] || day(p.at) !== day(all[i + 1]!.at)), now);
 }
 export function recordVolforce(userId: number, point: HistoryPoint): HistoryPoint[] {
-  const raw = read(`history:${userId}`);
-  const next = addToHistory(Array.isArray(raw) ? raw.filter(isPoint) : [], point);
-  write(`history:${userId}`, next);
+  const next = addToHistory(readHistory(userId), point);
+  writeHistory(userId, next);
   return next;
+}
+export const readHistory = (userId: number): HistoryPoint[] => { const raw = read(`history:${userId}`); return Array.isArray(raw) ? raw.filter(isPoint) : []; };
+export const writeHistory = (userId: number, points: HistoryPoint[]) => write(`history:${userId}`, points);
+
+/** Jogadores com alguma coisa guardada neste aparelho. */
+export function storedUsers(): number[] {
+  try {
+    const ids = Object.keys(localStorage).flatMap((key) => /^vf:(?:goals|goals-met|saved-sessions|session|history):(\d+)$/.exec(key)?.[1] ?? []);
+    return [...new Set(ids)].map(Number);
+  } catch { return []; }
 }
 
 export function readSession(userId: number): SessionItem[] | null {
@@ -112,6 +128,13 @@ export function readSession(userId: number): SessionItem[] | null {
 /** Quando o jogador mudou a lista pela última vez, para saber qual aparelho tem a mais recente. 0 = nunca. */
 export const readSessionAt = (userId: number): number => { const at = read(`session-at:${userId}`); return Number.isFinite(at) ? at as number : 0; };
 export const writeSessionAt = (userId: number, at: number) => write(`session-at:${userId}`, at);
+/** Chave do Kamaitachi para importar scores. É secreta: não entra na cópia dos dados nem segue para o plugin. */
+export const readImportSetup = (): ImportSetup | null => { const saved = read("import"); const raw = saved && { onStart: true, ...saved }; return isImportSetup(raw) ? raw : null; };
+/** Hora de abertura do jogo para a qual já se importou, para o fazer uma só vez. */
+export const readImportedStart = (): number => Number(read("import-start")) || 0;
+export const writeImportedStart = (started: number) => write("import-start", started);
+export const writeImportSetup = (setup: ImportSetup | null) => write("import", setup);
+
 /** Chave que o plugin do jogo dá a este aparelho em troca do código. */
 export const companionToken = {
   get: () => { const token = read("companion"); return typeof token === "string" ? token : ""; },
@@ -134,6 +157,22 @@ export const readGoals = (userId: number): Goals => cleanGoals(read(`goals:${use
 /** Junta ao que já lá está, porque outro separador do browser pode ter guardado entretanto. */
 export const writeGoals = (userId: number, goals: Goals) => write(`goals:${userId}`, mergeGoals(readGoals(userId), goals));
 
+/** Objetivos já cumpridos, por jogador. Junta ao que já lá está, como os objetivos. */
+export const readMet = (userId: number): Met[] => cleanMet(read(`goals-met:${userId}`));
+export const writeMet = (userId: number, met: Met[]) => write(`goals-met:${userId}`, mergeMet(readMet(userId), met));
+
+const isSnapshot = (s: unknown): s is Snapshot =>
+  !!s && Number.isFinite((s as Snapshot).at) && Number.isFinite((s as Snapshot).total) && !!(s as Snapshot).pbs && typeof (s as Snapshot).pbs === "object";
+/** Guarda os scores de agora e devolve os da visita anterior, ou null se for a primeira. */
+export function recordVisit(userId: number, now: Snapshot): Snapshot | null {
+  const raw = read("visits");
+  const all = (Array.isArray(raw) ? raw : []).filter((v): v is Visits & { userId: number } =>
+    Number.isFinite(v?.userId) && isSnapshot(v.last) && (v.base === null || isSnapshot(v.base)));
+  const next = addVisit(all.find((v) => v.userId === userId) ?? null, now);
+  write("visits", [{ userId, base: next.base, last: next.last }, ...all.filter((v) => v.userId !== userId)].slice(0, VISIT_PLAYERS));
+  return next.base;
+}
+
 /** As partes que o jogador está a preparar: são do aparelho. */
 export const readSessionBlocks = (): Block[] => cleanBlocks(read("session-options")) ?? [...DEFAULT_BLOCKS];
 export const writeSessionBlocks = (blocks: readonly Block[]) => write("session-options", blocks);
@@ -154,7 +193,7 @@ export interface Friend {
   /** Quando foi lido. */
   at: number;
 }
-const isFriend = (f: unknown): f is Friend =>
+export const isFriend = (f: unknown): f is Friend =>
   !!f && ["id", "total", "at"].every((k) => Number.isFinite((f as Record<string, unknown>)[k])) && typeof (f as Friend).name === "string";
 export const readGroup = (): Friend[] => { const raw = read("group"); return Array.isArray(raw) ? raw.filter(isFriend) : []; };
 export const writeGroup = (group: Friend[]) => write("group", group);
@@ -164,6 +203,7 @@ export interface SavedTries {
   /** De quando são os scores com que isto foi lido. */
   at: number;
   sessions: { id: string; ended: number; tries: SessionTry[] }[];
+  last?: LastPlay | null;
 }
 export function readTries(userId: number): SavedTries | null {
   const raw = read(`tries:2:${userId}`) as SavedTries | null;

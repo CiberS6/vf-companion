@@ -450,3 +450,19 @@ footer { padding: 18px 16px 28px; text-align: center; color: var(--muted); font-
 .random { margin-bottom: 16px; } .random h3 { margin: 0; font-size: 1.05rem; } .random .filters { margin-bottom: 14px; } .random .mark-buttons { margin-top: 12px; }
 .random .drawn { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 .finished { margin: 16px 0; } .finished h3 { margin: 0; } .finished p { margin: 6px 0 12px; } .finished .recap { margin: 16px 0 0; padding: 16px 0 0; background: none; border: 0; border-top: 1px solid var(--line); }
+
+/* --- Hoje --- */
+.today { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 28px; }
+.today h3, .my-goals h3 { font-size: 1.1rem; margin: 0 0 6px; }
+.today .hint { margin: 4px 0; }
+.today .rows { margin: 4px 0; } .today .rows li:first-child { border-top: 0; }
+.big-line { margin: 0; font-size: 1.1rem; } .big-line b { color: var(--gain); font-size: 1.4rem; }
+.my-goals .rows .need { color: var(--text); }
+@media (max-width: 760px) { .today { grid-template-columns: minmax(0, 1fr); } }
+.why-chart { margin: 4px 0; } .why-chart b { color: var(--text); font-weight: 650; }
+.backup { max-width: 620px; margin: 12px auto; } .backup .mark-buttons { justify-content: center; } .backup .notice { text-align: left; }
+.file { display: inline-flex; align-items: center; cursor: pointer; } .file:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.import { margin: 0 0 20px; } .import summary { padding: 8px 0; cursor: pointer; color: var(--accent); } .import ol { padding-left: 20px; display: grid; gap: 6px; } .import a { color: var(--accent); }
+.import-fields { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 12px 0; } .import-fields label { display: grid; gap: 6px; color: var(--muted); flex: 1 1 200px; min-width: 0; } .import-fields input, .import-fields select { min-height: 44px; width: 100%; } .import-fields button { min-height: 44px; }
+.import-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; } .import-auto { display: flex; width: fit-content; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; } .import-auto input { width: 22px; height: 22px; min-height: 0; margin: 0; padding: 0; flex: none; accent-color: var(--accent); } .import.on .hint { margin: 0; }
+.last-play { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); } .last-play p { margin: 0; } .last-play p:last-child { margin-top: 4px; }

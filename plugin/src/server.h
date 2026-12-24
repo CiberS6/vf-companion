@@ -30,7 +30,8 @@ struct Status {
     std::string error;
 };
 
-void start(int port, bool lan);
+/** `open_app`: abrir a app no browser, se nenhuma página deste PC se ligar entretanto. */
+void start(int port, bool lan, bool open_app);
 void stop();
 /** A mudança é feita pela thread do servidor, para não parar o jogo. */
 void set_lan(bool on);
@@ -47,6 +48,8 @@ void set_pick(int state, int game_id);
 std::shared_ptr<const book::Book> charts();
 /** Objetivos escolhidos pelo jogador, só com os mapas que os têm; nunca é nulo. */
 std::shared_ptr<const book::Book> goals();
+/** A última play que chegou ao Kamaitachi; nunca é nula. */
+std::shared_ptr<const book::Last> last_play();
 /** VF do 50.º lugar do jogador, ou -1 se a app ainda não o enviou. */
 double floor_vf();
 /** Objetivo escolhido na janela do jogo. Score 0: volta ao sugerido. A app recebe-o quando estiver ligada. */

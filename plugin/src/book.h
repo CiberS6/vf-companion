@@ -17,6 +17,9 @@ using Book = std::map<int, Song>;
 Book parse(const std::string& body);
 /** VF do 50.º lugar, na linha "F" do resumo; -1 num resumo antigo. */
 double floor_of(const std::string& body);
+/** A última play que a app viu no Kamaitachi, na linha "L"; at 0 = nenhuma. */
+struct Last { long long at = 0; std::string title, label, result, gain, note, points; bool goal = false; };
+Last last_of(const std::string& body);
 /** Parte uma linha em campos. */
 std::vector<std::string> cells(const std::string& line);
 }

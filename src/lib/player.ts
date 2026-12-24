@@ -4,6 +4,7 @@ import type { SessionTry } from "./calibration.ts";
 import type { PlayerData } from "./api.ts";
 import { gameRadar } from "./gameRadar.ts";
 import type { GameRadar } from "./gameRadar.ts";
+import type { LastPlay } from "./lastPlay.ts";
 import { fitModel, fitSamples } from "./model.ts";
 import type { ChartIndex, PlayerModel, Sample } from "./model.ts";
 import { countUnplayed, recommend, recommendUc } from "./recommend.ts";
@@ -24,10 +25,12 @@ export interface Player {
   unplayed: number;
   radar: { withEx: GameRadar; withoutEx: GameRadar };
   lastScoreAt: number | null;
+  /** null até se lerem as sessões. */
+  last: LastPlay | null;
 }
 
 /** `tries` são os mapas jogados nas últimas sessões; sem eles, as previsões ficam sem a correção pessoal. */
-export function analyzePlayer(data: PlayerData, index: ChartIndex, tries: readonly SessionTry[] = []): Player {
+export function analyzePlayer(data: PlayerData, index: ChartIndex, tries: readonly SessionTry[] = [], last: LastPlay | null = null): Player {
   const summary = summarizeVolforce(data.body);
   const samples = fitSamples(summary, index);
   const model = samples.length ? fitModel(samples, USE_SKILLS_IN_PREDICTIONS) : null;
@@ -40,7 +43,7 @@ export function analyzePlayer(data: PlayerData, index: ChartIndex, tries: readon
   }
   const times = data.body.pbs.flatMap((pb) => (pb.timeAchieved === null ? [] : [pb.timeAchieved]));
   return {
-    data, summary, samples, model,
+    data, summary, samples, model, last,
     recommendations: model ? recommend(summary, index, model, samples) : [],
     ucs: model ? recommendUc(summary, index, model, samples) : [],
     unplayed: countUnplayed(summary, index),

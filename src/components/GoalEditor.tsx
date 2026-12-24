@@ -5,7 +5,7 @@ import { formatScore, formatVf, LAMP_SHORT, parseScore } from "../lib/format.ts"
 import { evaluateGoal, MAX_SCORE } from "../lib/goal.ts";
 import type { ChartIndex } from "../lib/model.ts";
 import type { Player } from "../lib/player.ts";
-import { difficultyOf, LAMPS, sameAsS } from "../lib/recommend.ts";
+import { difficultyOf, LAMPS, sameAs } from "../lib/recommend.ts";
 import type { BestPlay } from "../lib/recommend.ts";
 import type { ChartEntry, Lamp } from "../lib/types.ts";
 import { chartVolforce } from "../lib/volforce.ts";
@@ -131,7 +131,7 @@ function PlayerResult({ chart, index, player, score, lamp, attempts, state }: {
   const { t } = useI18n();
   const g = evaluateGoal(chart, score, lamp, player.summary, index, player.model, player.samples, attempts);
   const onlyClear = !g.alreadyDone && g.current?.pb.scoreData.score === g.score && (g.lamp === "MAXXIVE CLEAR" || g.lamp === "EXCESSIVE CLEAR");
-  const likeS = g.alreadyDone || g.probability === null || !player.model ? null : sameAsS(g.probability, player.model);
+  const like = g.alreadyDone || g.probability === null || !player.model ? null : sameAs(g.probability, player.model);
   const kept = !g.alreadyDone && (g.score !== score || g.lamp !== lamp);
   const { near, miss } = player.summary.rated.find((r) => r.pb.chartID === chart.chartID)?.pb.scoreData.judgements ?? {};
   const needs = g.alreadyDone || typeof near !== "number" || typeof miss !== "number" ? null
@@ -148,7 +148,7 @@ function PlayerResult({ chart, index, player, score, lamp, attempts, state }: {
             : g.minDifficulty ? <DifficultyGauge difficulty={g.minDifficulty} atLeast />
             : t.common.noEstimate}
         </dd>
-        {likeS !== null && <dd className="hint">{t.goal.likeS(String(likeS))}</dd>}
+        {like && <dd className="hint">{t.goal.likeGrade(like.grade, String(like.level))}</dd>}
       </dl>
       <dl className="stats">
         <div><dt>{t.goal.chartVf}</dt><dd>{formatVf(g.vf)}</dd></div>

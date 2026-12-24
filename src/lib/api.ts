@@ -1,3 +1,6 @@
+import { lastPlayOf } from "./lastPlay.ts";
+import type { LastPlay } from "./lastPlay.ts";
+import { summarizeVolforce } from "./volforce.ts";
 import { FRESH_SESSIONS, GAME_ID, KAMAITACHI_API, KAMAITACHI_CDN, KAMAITACHI_SITE, PLAYER_CACHE_MS, PLAYER_CACHE_SIZE, SESSIONS_PER_LOAD } from "../config.ts";
 import { sessionTries } from "./calibration.ts";
 import type { SessionTry } from "./calibration.ts";
@@ -158,11 +161,14 @@ export const loadSessions = (ids: string[]) =>
 /** O que já se sabe deste jogador, sem pedidos. */
 export const cachedTries = (userId: number): SessionTry[] => readTries(userId)?.sessions.flatMap((s) => s.tries) ?? [];
 
+/** A última play conhecida deste jogador, lida com as sessões. */
+export const cachedLastPlay = (userId: number): LastPlay | null => readTries(userId)?.last ?? null;
+
 /**
  * O melhor score em cada mapa das últimas sessões, para acertar as previsões ao jogador.
  * Um pedido para a lista e um por cada sessão ainda não lida. Se um falhar, para e fica o que já havia.
  */
-export async function loadTries({ user, fetchedAt, offline }: PlayerData): Promise<SessionTry[]> {
+export async function loadTries({ user, body, fetchedAt, offline }: PlayerData): Promise<SessionTry[]> {
   const saved = readTries(user.id);
   // Os scores são os mesmos da última vez: não há sessões novas para ler.
   if (offline || (saved && saved.at >= fetchedAt)) return cachedTries(user.id);
@@ -171,17 +177,19 @@ export async function loadTries({ user, fetchedAt, offline }: PlayerData): Promi
     // Uma sessão ainda aberta pode crescer: só serve a cópia que acabou à mesma hora.
     const kept = new Map(saved?.sessions.map((s) => [`${s.id}|${s.ended}`, s]));
     const sessions = recent.map((s) => kept.get(`${s.sessionID}|${s.timeEnded}`) ?? null);
+    let last = saved?.last ?? null;
     const missing = recent.filter((_, i) => !sessions[i]);
     for (let i = 0; i < missing.length; i += SESSIONS_PER_LOAD) {
       const group = missing.slice(i, i + SESSIONS_PER_LOAD);
       const loaded = await loadSessions(group.map((s) => s.sessionID));
       loaded.forEach((session, k) => {
         const { sessionID, timeEnded } = group[k]!;
+        if (group[k] === recent[0]) last = lastPlayOf(session, summarizeVolforce(body).rated);
         sessions[recent.indexOf(group[k]!)] = { id: sessionID, ended: timeEnded, tries: sessionTries(session) };
       });
     }
     const done = sessions.filter((s) => s !== null);
-    writeTries(user.id, { at: fetchedAt, sessions: done });
+    writeTries(user.id, { at: fetchedAt, sessions: done, last });
     return done.flatMap((s) => s.tries);
   } catch {
     return cachedTries(user.id);

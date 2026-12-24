@@ -20,8 +20,18 @@ describe("nextMilestones", () => {
   it("dá o próximo grau e a próxima classe", () => {
     expect(nextMilestones(18.004)).toEqual([{ label: "Eldora II", total: 18.25 }, { label: "Crimson I", total: 19 }]);
     expect(nextMilestones(15.8)).toEqual([{ label: "Coral I", total: 16 }]);
-    expect(nextMilestones(20.674)).toEqual([{ label: "Imperial II", total: 21 }]);
-    expect(nextMilestones(23.4)).toEqual([]);
+    expect(nextMilestones(20.674)).toEqual([{ label: null, total: 20.75 }, { label: "Imperial II", total: 21 }]);
+    expect(nextMilestones(25)).toEqual([]);
+  });
+  it("entre graus afastados há metas de 0.25", () => {
+    const totals = (vf: number) => nextMilestones(vf).map((m) => m.total);
+    expect(totals(20.017)).toEqual([20.25, 21]);
+    expect(totals(20.25)).toEqual([20.5, 21]);
+    // A meta calhava no próprio grau: fica só o grau.
+    expect(totals(20.8)).toEqual([21]);
+    expect(nextMilestones(12.1)).toEqual([{ label: null, total: 12.25 }, { label: "Dandelion II", total: 12.5 }, { label: "Cyan I", total: 14 }]);
+    // Sem mais graus, continua a haver metas.
+    expect(nextMilestones(23.4)).toEqual([{ label: null, total: 23.5 }]);
   });
 });
 

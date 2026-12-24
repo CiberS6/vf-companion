@@ -50,6 +50,7 @@ Options load() {
         if (key == "Port" && value >= 1024 && value <= 65535) o.port = static_cast<int>(value);
         if (key == "Phone") o.lan = value != 0;
         if (key == "Updates") o.updates = value != 0;
+        if (key == "OpenApp") o.app = value != 0;
         if (key == "Open") o.open = value != 0;
         if (key == "Opacity") o.opacity = std::clamp(static_cast<float>(value), 0.3f, 1.0f);
     }
@@ -58,7 +59,7 @@ Options load() {
 
 void save(const Options& o) {
     std::ostringstream out;
-    out << "Port=" << o.port << "\nPhone=" << (o.lan ? 1 : 0) << "\nOpacity=" << o.opacity << "\nOpen=" << (o.open ? 1 : 0) << "\nUpdates=" << (o.updates ? 1 : 0) << "\n";
+    out << "Port=" << o.port << "\nPhone=" << (o.lan ? 1 : 0) << "\nOpacity=" << o.opacity << "\nOpen=" << (o.open ? 1 : 0) << "\nUpdates=" << (o.updates ? 1 : 0) << "\nOpenApp=" << (o.app ? 1 : 0) << "\n";
     write_file(folder() / L"config.ini", out.str());
 }
 }

@@ -16,6 +16,7 @@ import { NearlyList } from "./NearlyList.tsx";
 import { MyGoal } from "./goals.tsx";
 import { GoalEditor } from "./GoalEditor.tsx";
 import { ChartName, MeterName, Notice, Odds } from "./ui.tsx";
+import { WhyChart } from "./WhyChart.tsx";
 
 const KINDS: GoalKind[] = ["new", "score", "lamp", "score+lamp"];
 const METERS: Meter[] = [1, 2, 3, 4, 5];
@@ -176,6 +177,7 @@ function Card({ rec, player, index }: { rec: Recommendation; player: Player; ind
           <i className={rec.needsLamp ? "need" : "keep"}>{LAMP_SHORT[target.lamp]}</i>
         </span>
       </div>
+      <WhyChart rec={rec} player={player} index={index} />
       <MyGoal chart={chart} player={player} index={index} />
       <div className="card-foot">
         <span>{t.kinds[rec.kind]}{rec.topAttributes.length > 0 && ` · ${rec.topAttributes.map((k) => SKILL_LABELS[k]).join(", ")}`}</span>
