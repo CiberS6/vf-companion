@@ -47,7 +47,8 @@ export function trainingLadder(
     .map(({ chart }) => {
       const features = index.features.get(chart.chartID)!;
       const mu = pbs.has(chart.chartID) ? expectedLnError(model, features) : predict(model, features, null).mu;
-      const expected = Math.max(0, Math.round((10_000_000 - Math.exp(mu)) / 10_000) * 10_000);
+      // Arredonda para baixo: o esperado nunca é um PUC.
+      const expected = Math.max(0, Math.floor((10_000_000 - Math.exp(mu)) / 10_000) * 10_000);
       return { chart, current: pbs.get(chart.chartID) ?? null, expected };
     });
 }

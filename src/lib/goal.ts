@@ -116,6 +116,8 @@ export function evaluateGoal(
 export function nextGoal(best: { score: number; lamp: Lamp } | undefined, suggested?: { score: number; lamp: Lamp }): { score: number; lamp: Lamp } {
   if (suggested) return { score: suggested.score, lamp: suggested.lamp };
   if (!best || best.score < 1_000_000) return { score: 9_800_000, lamp: "EXCESSIVE CLEAR" };
+  // Um mapa que ainda não passou: primeiro passá-lo, e só depois o score.
+  if (best.lamp === "FAILED") return { score: Math.max(best.score, 9_000_000), lamp: "CLEAR" };
   if (best.score === MAX_SCORE) return { score: best.score, lamp: best.lamp };
   // A menos de 10 000 pontos do perfeito, o que falta é o UC ou o PUC.
   if (best.score >= MAX_SCORE - 10_000) return best.lamp === "ULTIMATE CHAIN" ? { score: MAX_SCORE, lamp: "PERFECT ULTIMATE CHAIN" } : { score: best.score, lamp: "ULTIMATE CHAIN" };

@@ -46,7 +46,7 @@ export const es: Messages = {
     sorts: { best: "Mejor equilibrio", easy: "Más fáciles", hard: "Más difíciles", gain: "Más ganancia" },
     noMatch: "Ningún chart con estos filtros. Prueba a quitar uno.", none: "No encontré charts que suban tu volforce con una probabilidad razonable.",
     change: "Cambiar objetivo", ucTitle: (n) => `Solo falta el UC (${n})`,
-    ucHint: "Charts donde ya tienes S. La probabilidad es tu tasa de UC en charts de dificultad parecida.",
+    ucHint: "Charts donde ya tienes S. La probabilidad cuenta los NEAR que te quedan por quitar y los UC que sueles hacer.",
   },
   nearly: {
     none: "Ahora no tienes ningún chart a un pequeño paso de darte más volforce. Mira los recomendados.",

@@ -166,6 +166,14 @@ export function lampChanceFor(near: (lamp: Lamp) => number | null, score: number
   return lamp === "EXCESSIVE CLEAR" ? Math.max(own, lampChanceFor(near, score, "MAXXIVE CLEAR", known, chart) ?? 0) : own;
 }
 
+/** Os scores redondos do último mapa: `jointProbability` percorre-os todos para cada objetivo dele. */
+const steps = { mu: NaN, sigma: NaN, chances: [] as (number | undefined)[] };
+function scoreChance(score: number, mu: number, sigma: number): number {
+  if (score % SCORE_STEP) return scoreProbability(score, mu, sigma);
+  if (steps.mu !== mu || steps.sigma !== sigma) { steps.mu = mu; steps.sigma = sigma; steps.chances = []; }
+  return (steps.chances[score / SCORE_STEP] ??= scoreProbability(score, mu, sigma));
+}
+
 /**
  * Hipótese de chegar ao score e ao lamp. Chegar a um score mais alto com o mesmo lamp também
  * cumpre o objetivo, por isso o resultado nunca pode ser menor do que o de um objetivo mais difícil.
@@ -174,7 +182,7 @@ export function lampChanceFor(near: (lamp: Lamp) => number | null, score: number
 export function jointProbability(
   score: number, nowScore: number, mu: number, sigma: number, lampChance: ((score: number) => number | null) | null,
 ): number | null {
-  const at = (s: number) => (s > nowScore ? scoreProbability(s, mu, sigma) : 1);
+  const at = (s: number) => (s > nowScore ? scoreChance(s, mu, sigma) : 1);
   if (!lampChance) return at(score);
   const own = lampChance(score);
   if (own === null) return null;
@@ -203,10 +211,11 @@ export const isCombo = (lamp: Lamp): lamp is ComboLamp => lampRank(lamp) >= UC;
 /**
  * Hipótese de UC ou PUC. Nunca passa da de fazer o mesmo score com MAXXIVE, contada pelos PBs parecidos: tirar
  * este limite, ou usar nele o MAXXIVE já corrigido para mapas novos, fazia prever pior.
+ * `kept` guarda esse limite entre chamadas para o mesmo mapa ou para mapas com a mesma previsão.
  */
 export function comboChance(
   model: PlayerModel, near: (score: number, lamp: Lamp) => number | null, features: ChartFeatures, maxChain: number | null,
-  current: Known | null, score: number, lamp: ComboLamp,
+  current: Known | null, score: number, lamp: ComboLamp, kept: Map<number, number | null> = new Map(),
 ): number {
   const now = current?.score ?? 0;
   const { mu, sigma } = predict(model, features, current?.score ?? null);
@@ -214,14 +223,33 @@ export function comboChance(
   if (current?.lamp === "ULTIMATE CHAIN") return puc;
   const uc = (at: number) => {
     const combo = predictCombo(model, features, current?.score ?? null, "ULTIMATE CHAIN", at > now ? at : null, maxChain);
-    const easier = jointProbability(Math.min(at, 9_999_999), now, mu, sigma,
-      lampRank(current?.lamp ?? "FAILED") < MAXXIVE ? (s) => lampChanceFor((l) => near(s, l), s, "MAXXIVE CLEAR", current) : null);
+    let easier = kept.get(at);
+    // Sem PBs que cheguem a este score, vale o limite do mais alto que os tenha: senão pedir mais score parecia mais fácil.
+    let base = Math.min(at, 9_999_999);
+    while (easier === undefined && base > now && base > LOWEST_TARGET && near(base, "MAXXIVE CLEAR") === null) base = Math.max(now, base - SCORE_STEP);
+    if (easier === undefined) kept.set(at, (easier = jointProbability(base, now, mu, sigma,
+      lampRank(current?.lamp ?? "FAILED") < MAXXIVE ? (s) => lampChanceFor((l) => near(s, l), s, "MAXXIVE CLEAR", current) : null)));
     return easier === null ? combo : Math.min(combo, easier);
   };
   const any = uc(now);
   // O PUC cumpre qualquer UC, tenha o score que tiver, e nenhum UC é mais fácil do que o que não pede score.
   const most = Math.min(puc, any);
   return lamp === "PERFECT ULTIMATE CHAIN" ? most : Math.max(most, score > now ? Math.min(any, uc(score)) : any);
+}
+
+/** O máximo que `comboChance` pode dar para UC, sem as contas dos clears: chega quase sempre para saber que não interessa. */
+function comboLimit(model: PlayerModel, features: ChartFeatures, maxChain: number | null, current: Known | null): (score: number, enough: number) => number {
+  const now = current?.score ?? null;
+  const uc = (score: number | null) => predictCombo(model, features, now, "ULTIMATE CHAIN", score, maxChain);
+  let puc: number | null = null;
+  let any: number | null = null;
+  return (score, enough) => {
+    puc ??= predictCombo(model, features, now, "PERFECT ULTIMATE CHAIN", null, maxChain);
+    if (current?.lamp === "ULTIMATE CHAIN") return puc;
+    // Pedir também um score nunca dá mais: só vale a pena essa conta se esta passar do que já se tem.
+    any ??= Math.max(puc, uc(null));
+    return any <= enough || score <= (now ?? 0) ? any : Math.max(puc, uc(score));
+  };
 }
 
 /**
@@ -237,6 +265,20 @@ const LOWEST_TARGET = Math.min(...TARGET_SCORES);
 function topAttributes(z: number[] | null): (keyof Radar)[] {
   if (!z) return [];
   return RADAR_KEYS.map((key, k) => ({ key, z: z[k]! })).sort((a, b) => b.z - a.z).slice(0, 2).map((x) => x.key);
+}
+
+/** A mesma função para cada clear, sem repetir contas já feitas. */
+function remember(chance: (score: number) => number | null, kept: Map<Lamp, (score: number) => number | null>, lamp: Lamp): (score: number) => number | null {
+  let own = kept.get(lamp);
+  if (!own) {
+    const done = new Map<number, number | null>();
+    kept.set(lamp, (own = (score) => {
+      let p = done.get(score);
+      if (p === undefined) done.set(score, (p = chance(score)));
+      return p;
+    }));
+  }
+  return own;
 }
 
 const round3 = (x: number) => Math.round(x * 1000) / 1000;
@@ -268,6 +310,7 @@ export function recommend(
     };
   };
 
+  const jointCache = new Map<string, Record<"joints" | "easier", Map<number, number | null>>>();
   const out: Recommendation[] = [];
   for (const chart of free?.charts ?? index.charts) {
     const current = pbs.get(chart.chartID) ?? null;
@@ -288,12 +331,23 @@ export function recommend(
     const nowScore = known?.score ?? 0;
     const nowLamp = current ? lampRank(current.pb.scoreData.lamp) : lampRank("FAILED");
     // UC e PUC nunca são objetivo aqui; quem já os tem mantém-nos.
-    // Sem volforce em jogo, subir o score de um mapa que continua por passar não é objetivo.
-    const lamps = LAMPS.filter((lamp, i) => !(free && lamp === "FAILED") && (i === nowLamp || (i > nowLamp && i <= MAXXIVE)));
+    // Subir o score de um mapa que continua por passar não é objetivo.
+    const lamps = LAMPS.filter((lamp, i) => lamp !== "FAILED" && (i === nowLamp || (i > nowLamp && i <= MAXXIVE))).reverse();
+
+    // Cada objetivo percorre os mesmos scores: sem guardar as contas, um jogador com menos de 50 PBs esperava 20 segundos.
+    const lampChart = { ...features, fit: model.newLamps };
+    const lampAt = (lamp: Lamp) => remember((s) => lampChanceFor((l) => near(s, l), s, lamp, known, lampChart), lampChances, lamp);
+    const lampChances = new Map<Lamp, (score: number) => number | null>();
+    const limitAt = comboLimit(model, features, chart.maxChain, known);
+    // Mapas nunca jogados com a mesma previsão e o mesmo nível têm as mesmas hipóteses.
+    const alike = current ? null : `${mu}|${sigma}|${features.d}|${level}|${features.clears?.errors ?? 0}`;
+    const { joints, easier } = (alike !== null && jointCache.get(alike)) || { joints: new Map<number, number | null>(), easier: new Map<number, number | null>() };
+    if (alike !== null) jointCache.set(alike, { joints, easier });
 
     const minProbability = current ? MIN_PROBABILITY : MIN_PROBABILITY_NEW;
     let best: Recommendation | null = null;
-    for (const score of new Set([nowScore, ...targets.filter((t) => t > nowScore)].sort((x, y) => (free ? y - x : 0)))) {
+    // Do maior ganho para o menor: num mapa fácil o primeiro já ganha a todos, e os outros nem se calculam.
+    for (const score of new Set([nowScore, ...targets.filter((t) => t > nowScore)].sort((x, y) => y - x))) {
       const pScore = score === nowScore ? 1 : scoreProbability(score, mu, sigma);
       if (score === 0 || pScore < minProbability) continue;
       let combo: number | null = null;
@@ -304,14 +358,15 @@ export function recommend(
         const vf = chartVolforce(level, score, lamp);
         const gain = round3(vf - baseline);
         if (gain < MIN_GAIN) continue;
-        // Já não chega ao melhor, nem que o clear fosse certo. Sem isto, a lista da sessão demorava o dobro.
-        if (free && best && gain * pScore <= best.gain * best.probability) continue;
-        const joint = jointProbability(
-          score, nowScore, mu, sigma, needsLamp ? (s) => lampChanceFor((l) => near(s, l), s, lamp, known, { ...features, fit: model.newLamps }) : null);
+        // Já não chega ao melhor, nem que o clear fosse certo. Sem isto, quem tem poucos PBs esperava muito mais.
+        if (best && gain * pScore <= best.gain * best.probability) continue;
+        const key = score * LAMPS.length + lampRank(lamp);
+        let joint = joints.get(key);
+        if (joint === undefined) joints.set(key, (joint = jointProbability(score, nowScore, mu, sigma, needsLamp ? lampAt(lamp) : null)));
         if (joint === null) continue;
-        // Igual para todos os clears deste score.
-        combo ??= atLeastCombo(model, near, features, chart.maxChain, known, score, 0);
-        const probability = Math.max(joint, combo);
+        // Tal como em `atLeastCombo`. O UC é igual para todos os clears deste score.
+        if (combo === null && limitAt(score, joint) > joint) combo ??= comboChance(model, near, features, chart.maxChain, known, score, "ULTIMATE CHAIN", easier);
+        const probability = Math.max(joint, combo ?? 0);
         if (probability < minProbability || (free && !free.meters.includes(meterOf(probability)))) continue;
         if (best && gain * probability <= best.gain * best.probability) continue;
         best = {

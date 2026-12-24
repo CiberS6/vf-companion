@@ -189,21 +189,24 @@ function Card({ rec, player, index }: { rec: Recommendation; player: Player; ind
   );
 }
 
+const UC_PAGE = 15;
 function UcList({ player }: { player: Player }) {
   const { t } = useI18n();
+  const [count, setCount] = useState(UC_PAGE);
   if (!player.ucs.length) return null;
   return (
     <details className="uc">
       <summary>{t.recs.ucTitle(player.ucs.length)}</summary>
       <p className="hint">{t.recs.ucHint}</p>
       <ul>
-        {player.ucs.slice(0, 15).map(({ current: { chart, song, pb }, gain, probability }) => (
+        {player.ucs.slice(0, count).map(({ current: { chart, song, pb }, gain, probability }) => (
           <li key={pb.chartID}>
             <ChartButton chartID={pb.chartID}><ChartName chartID={pb.chartID} title={song.title} difficulty={chart.difficulty} level={chart.levelNum} /></ChartButton>
             <span className="nums"><b>+{formatVf(gain)}</b> <Odds probability={probability} /></span>
           </li>
         ))}
       </ul>
+      {player.ucs.length > count && <button type="button" className="ghost" onClick={() => setCount(count + UC_PAGE)}>{t.common.more(player.ucs.length - count)}</button>}
     </details>
   );
 }

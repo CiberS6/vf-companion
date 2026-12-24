@@ -38,7 +38,8 @@ export function findNearly({ summary, model, samples }: Player, index: ChartInde
       if (goal.gain > 0) list.push({ chart, current, goal, missing: goalScore - score });
     };
     const next = nextGradeAt(score);
-    if (next !== null && next - score <= NEAR_GAP) add(out.score, next, lamp);
+    // Por passar, o que falta é o clear, e não a grade.
+    if (next !== null && next - score <= NEAR_GAP && lamp !== "FAILED") add(out.score, next, lamp);
     const rank = LAMPS.indexOf(lamp);
     if (score >= S && rank < LAMPS.indexOf("MAXXIVE CLEAR")) add(out.clear, score, LAMPS[rank + 1]!);
   }

@@ -220,6 +220,9 @@ describe("recomendações", () => {
   it("começa no passo a seguir ao recorde", () => {
     expect(nextGoal({ score: 9_995_410, lamp: "ULTIMATE CHAIN" })).toEqual({ score: 10_000_000, lamp: "PERFECT ULTIMATE CHAIN" });
     expect(nextGoal({ score: 9_992_559, lamp: "MAXXIVE CLEAR" })).toEqual({ score: 9_992_559, lamp: "ULTIMATE CHAIN" });
+    // Por passar: o objetivo é o clear, e nunca um FAILED melhor.
+    expect(nextGoal({ score: 9_340_222, lamp: "FAILED" })).toEqual({ score: 9_340_222, lamp: "CLEAR" });
+    expect(nextGoal({ score: 5_307_189, lamp: "FAILED" })).toEqual({ score: 9_000_000, lamp: "CLEAR" });
     expect(nextGoal(undefined)).toEqual({ score: 9_800_000, lamp: "EXCESSIVE CLEAR" });
     expect(nextGoal({ score: 9_850_000, lamp: "CLEAR" })).toEqual({ score: 9_900_000, lamp: "CLEAR" });
     expect(nextGoal({ score: 9_921_281, lamp: "CLEAR" })).toEqual({ score: 9_930_000, lamp: "CLEAR" });

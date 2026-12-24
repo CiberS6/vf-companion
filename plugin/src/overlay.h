@@ -3,7 +3,7 @@
 
 // Os testes compilam-no também com uma versão antiga.
 #ifndef VF_VERSION
-#define VF_VERSION "0.11.0"
+#define VF_VERSION "0.11.1"
 #endif
 
 // Janela por cima do jogo. Tudo corre na thread que desenha o jogo.

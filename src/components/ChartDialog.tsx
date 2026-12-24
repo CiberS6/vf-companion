@@ -14,7 +14,7 @@ import { MarkButtons } from "./marks.tsx";
 import { GoalEditor } from "./GoalEditor.tsx";
 import { PickButton, PickIcon } from "./PickButton.tsx";
 import { RadarChart } from "./RadarChart.tsx";
-import { ChartName, Judgements } from "./ui.tsx";
+import { ChartName, ChartsById, Judgements } from "./ui.tsx";
 
 /** Abre o detalhe de um mapa a partir de qualquer lista. Recebe o chartID. */
 export const OpenChart = createContext<(chartID: string) => void>(() => {});
@@ -23,6 +23,8 @@ export const OpenChart = createContext<(chartID: string) => void>(() => {});
 export function ChartButton({ chartID, children, still = false }: { chartID: string; children: ReactNode; still?: boolean }) {
   const { t } = useI18n();
   const open = useContext(OpenChart);
+  // Um mapa que já saiu do jogo não tem detalhe para abrir.
+  if (!useContext(ChartsById).has(chartID)) return <span className="chart-line">{children}</span>;
   return (
     <span className="chart-line">
       <button type="button" className="chart-button" title={t.chart.details} onClick={() => open(chartID)}>{children}</button>

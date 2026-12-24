@@ -46,7 +46,7 @@ export const en: Messages = {
     sorts: { best: "Best balance", easy: "Easiest", hard: "Hardest", gain: "Most gain" },
     noMatch: "No charts match these filters. Try removing one.", none: "I found no charts that raise your volforce with a reasonable chance.",
     change: "Change goal", ucTitle: (n) => `Only the UC is missing (${n})`,
-    ucHint: "Charts where you already have an S. The chance is your UC rate on charts of similar difficulty.",
+    ucHint: "Charts where you already have an S. The chance looks at how many NEARs you still need to remove and how often you get UCs.",
   },
   nearly: {
     none: "No chart is a small step away from giving you more volforce right now. Have a look at the recommended ones.",

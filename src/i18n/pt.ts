@@ -46,7 +46,7 @@ export const pt = {
     sorts: { best: "Melhor equilíbrio", easy: "Mais fáceis", hard: "Mais difíceis", gain: "Mais ganho" },
     noMatch: "Nenhum mapa com estes filtros. Tenta tirar um.", none: "Não encontrei mapas que te subam o volforce com uma hipótese razoável.",
     change: "Mudar objetivo", ucTitle: (n: number) => `Só falta o UC (${n})`,
-    ucHint: "Mapas onde já tens S. A hipótese é a tua taxa de UC em mapas de dificuldade parecida.",
+    ucHint: "Mapas onde já tens S. A hipótese conta com os NEAR que faltam tirar e com os UC que costumas fazer.",
   },
   nearly: {
     none: "Agora não tens nenhum mapa a um passo pequeno de render mais volforce. Vê os recomendados.",

@@ -5,7 +5,7 @@ import { useI18n } from "../i18n/index.tsx";
 import type { Messages } from "../i18n/pt.ts";
 import type { ChartEntry } from "../lib/types.ts";
 import { formatScore, formatVf, LAMP_SHORT } from "../lib/format.ts";
-import { evaluateGoal } from "../lib/goal.ts";
+import { evaluateGoal, nextGoal } from "../lib/goal.ts";
 import { applyGoals } from "../lib/goals.ts";
 import type { ChartIndex } from "../lib/model.ts";
 import type { Player } from "../lib/player.ts";
@@ -238,7 +238,7 @@ export function Session({ player, index, onRefresh }: { player: Player; index: C
                     )}
                     {editing === chart.chartID && !checked && (
                       <GoalEditor chart={chart} index={index} player={player}
-                        initial={(item.suggested === undefined ? item.target : item.suggested) ?? (pb && pb.score >= 1_000_000 ? { score: pb.score, lamp: pb.lamp } : { score: 9_800_000, lamp: "EXCESSIVE CLEAR" })}
+                        initial={(item.suggested === undefined ? item.target : item.suggested) ?? nextGoal(pb)}
                         onSaved={() => setEditing(null)} />
                     )}
                   </li>

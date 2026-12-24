@@ -207,6 +207,10 @@ export const nearCost = (maxChain: number | null) => 5_000_000 / (maxChain ?? US
 export const ucShare = (nears: number) => 1 / (1 + (nears / UC_NEARS) ** UC_STEEPNESS);
 export const pucShare = (nears: number) => Math.min(ucShare(nears), 1 / (1 + (nears / PUC_NEARS) ** PUC_STEEPNESS));
 
+/** A curva normal de -4 a 4 desvios, já calculada. */
+const NORMAL = Array.from({ length: 161 }, (_, i) => { const x = (i - 80) / 20; return { x, density: Math.exp((-x * x) / 2) }; });
+const NORMAL_TOTAL = NORMAL.reduce((sum, { density }) => sum + density, 0);
+
 /**
  * Hipótese de fazer UC ou PUC. Um near custa sempre o mesmo, por isso o score previsto diz quantos se
  * esperam: quanto menos, mais vezes é UC. `minScore` é o score que falta fazer ao mesmo tempo, se houver.
@@ -219,15 +223,11 @@ export function comboProbability(
   const cost = Math.log(nearCost(maxChain));
   const most = puc || minScore === null ? Infinity : lnError(minScore);
   let sum = 0;
-  let total = 0;
-  for (let i = -80; i <= 80; i++) {
-    const x = i / 20;
-    const density = Math.exp((-x * x) / 2);
+  for (const { x, density } of NORMAL) {
     const error = mu + x * sigma;
-    total += density;
     if (error <= most) sum += density * share(Math.exp(error - cost));
   }
-  return sum / total;
+  return sum / NORMAL_TOTAL;
 }
 
 /** Hipótese de UC ou PUC com a previsão do mapa e o que se sabe do jogador. */

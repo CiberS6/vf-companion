@@ -13,7 +13,8 @@ export function SessionRecap({ session, player }: { session: PlayedSession; play
   const i18n = useI18n();
   const { t, dates, lang } = i18n;
   const { plays, records, newCharts, gain, best } = recapSession(session);
-  const day = new Date(session.startedAt).toISOString().slice(0, 10);
+  // O dia de quem está a ver, e não o de UTC: depois da meia-noite não eram o mesmo.
+  const day = new Date(session.startedAt).toLocaleDateString("sv");
   return (
     <div className="card recap">
       <dl className="stats">

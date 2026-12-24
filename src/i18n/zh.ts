@@ -45,7 +45,7 @@ export const zh: Messages = {
     sorts: { best: "最佳平衡", easy: "最简单", hard: "最难", gain: "提升最多" },
     noMatch: "没有符合这些条件的谱面，试着去掉一个条件。", none: "没有找到成功率合理且能提升 Volforce 的谱面。",
     change: "更改目标", ucTitle: (n) => `只差 UC（${n}）`,
-    ucHint: "已经拿到 S 的谱面。概率取自你在相近难度谱面上的 UC 率。",
+    ucHint: "已经拿到 S 的谱面。概率根据还需减少的 NEAR 数量和你平时达成 UC 的情况计算。",
   },
   nearly: {
     none: "目前没有只差一小步就能提升 Volforce 的谱面，看看推荐吧。",
