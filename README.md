@@ -17,7 +17,7 @@ Want to change the code? See [Run the source code](#run-the-source-code).
 ## What it does
 
 - **Recommendations** with a target score and clear, the volforce gain, your estimated chance and a personal difficulty from 1.0 to 10.0
-- **Session**: a list for today, from warm-up to push. Rename the parts, save lists and reload them later
+- **Session**: a list for today, from warm-up to push. Choose the parts, their order, levels and goals, then save lists and reload them later
 - **Search** every chart by date, version, level or title, with a goal calculator for each one
 - **Random chart** from all charts, your recommendations, or the levels and difficulties you pick
 - **Skills**: a radar like the game's, and one relative to your own level
@@ -70,7 +70,7 @@ The calculations are plain functions in `src/lib/`, separate from the interface 
 
 ## Privacy
 
-The app reads public Kamaitachi profiles directly from your browser. Favourites, goals and sessions stay on your device, or on your own PC if you use the plugin.
+The app reads public Kamaitachi profiles directly from your browser. Favourites, goals and sessions stay on your device, or on your own PC if you use the plugin. The plugin asks GitHub for new versions when the game starts; you can turn that off.
 
 ## Credits
 

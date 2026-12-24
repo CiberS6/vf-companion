@@ -106,6 +106,12 @@ export const zh: Messages = {
     mark: "标记段落", stop: "停止标记", overlay: "显示标记", howTo: "拖动选择要标记的段落，或依次点击起点和终点。", pickEnd: "现在点击段落的终点。", parts: "你标记的段落", part: (n) => `段落 ${n}`, remove: (name) => `删除 ${name}`,
   },
   companion: {
+    update: {
+      available: (v: string) => `插件有新版本：${v}`,
+      changes: "更新内容", go: "更新", working: "正在安装新版本…",
+      done: (v: string) => `版本 ${v} 已准备好。请关闭并重新打开游戏，然后刷新此页面。`,
+      failed: "更新失败。请重试，或手动安装 zip。",
+    },
     pick: {
       go: "在游戏中转到这首歌", stop: "停止", moving: "正在游戏列表中移动。按下控制器任意按键即可停止。",
       done: (chart: string) => `已到达。请在游戏中选择 ${chart}。`,
@@ -138,7 +144,12 @@ export const zh: Messages = {
     none: "成绩还不够，无法生成歌单。", mark: (title) => `完成：${title}`, reached: "目标达成", swap: "更换",
     after: "在 Kamaitachi 导入新成绩并点“更新”后，已达成的目标会自动勾选。",
     custom: ["自选谱面", "你手动添加的谱面，重新生成歌单时会保留。"],
-    customize: "自定义", sizes: "每部分的谱面数量", fewer: (part) => `减少${part}`, more: (part) => `增加${part}`, which: "谱面类型",
+    part: {
+      fresh: "新部分", add: "添加部分", edit: "更改", erase: "删除部分", up: (p) => `上移${p}`, down: (p) => `下移${p}`, effort: "难度", goal: "目标", from: "最低等级", to: "最高等级",
+      efforts: { easy: "简单", medium: "中等", hard: "困难", any: "不限" }, goals: { any: "不限", score: "仅分数", clear: "仅通关", uc: "仅 UC", none: "无目标" },
+      playedOnly: "只包含已游玩的谱面。", vfOnly: "优先选择能提升 VOLFORCE 的谱面。如果很少，会混入可以提高分数或通关的谱面。没有符合该难度的谱面时，会选择最接近的。",
+    },
+    customize: "自定义", sizes: "歌单的各部分", fewer: (part) => `减少${part}`, more: (part) => `增加${part}`, which: "谱面类型",
     kinds: { mixed: "混合", new: "未游玩", played: "已游玩" }, kindsNote: "谱面足够时，“混合”大约各占一半。", build: "生成歌单", defaults: "恢复默认",
     short: (found, wanted) => `你要的 ${wanted} 张谱面只找到了 ${found} 张。试试更改谱面类型，或在其他部分多选几张。`,
     addMap: "添加谱面", add: "添加", setGoal: "设定目标", blank: "歌单是空的。手动添加谱面或重新生成。",

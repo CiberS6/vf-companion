@@ -23,6 +23,7 @@
 #include "jump.h"
 #include "pick.h"
 #include "server.h"
+#include "update.h"
 #include "steps.h"
 #include "watch.h"
 
@@ -540,6 +541,35 @@ void random_map() {
     }
 }
 
+/** Versões novas. Só instala quando o jogador carrega no botão. */
+void updates() {
+    using update::State;
+    const auto now = update::status();
+    const bool busy = now.state == State::checking || now.state == State::working;
+    ImGui::Separator();
+    if (now.state == State::done) { ImGui::TextColored(LIME, "Version %s is ready.", now.latest.c_str()); ImGui::TextWrapped("Close the game and open it again to use it."); return; }
+    if (now.state == State::failed) { ImGui::PushStyleColor(ImGuiCol_Text, WARN); ImGui::TextWrapped("%s", now.problem.c_str()); ImGui::PopStyleColor(); }
+    if (now.state == State::working) ImGui::TextUnformatted("Installing...");
+    ImGui::BeginDisabled(busy);
+    if (!now.latest.empty() && now.state != State::working) {
+        ImGui::TextColored(LIME, "Version %s is available.", now.latest.c_str());
+        if (ImGui::Button("Update")) update::ask(update::Task::install);
+    } else if (now.state != State::working) {
+        if (ImGui::Button(now.state == State::checking ? "Checking...###check" : "Check for updates###check")) update::ask(update::Task::check);
+        if (now.state == State::current) { ImGui::SameLine(); ImGui::TextColored(SOFT, "You have the latest version"); }
+    }
+    // Dois toques, para não se voltar atrás sem querer.
+    static bool sure = false;
+    if (!now.previous.empty() && now.state != State::working) {
+        char label[64];
+        std::snprintf(label, sizeof(label), sure ? "Yes, go back to %s###back" : "Go back to %s###back", now.previous.c_str());
+        if (ImGui::Button(label)) { if (sure) update::ask(update::Task::back); sure = !sure; }
+        if (sure) { ImGui::SameLine(); if (ImGui::Button("Cancel")) sure = false; }
+    }
+    ImGui::EndDisabled();
+    if (ImGui::Checkbox("Look for updates when the game starts", &options.updates)) config::save(options);
+}
+
 void connection() {
     const auto now = server::status();
     if (!now.error.empty()) { ImGui::TextColored(WARN, "%s", now.error.c_str()); return; }
@@ -556,6 +586,7 @@ void connection() {
     ImGui::SliderFloat("Opacity", &options.opacity, 0.3f, 1.0f, "%.2f", ImGuiSliderFlags_NoInput | ImGuiSliderFlags_AlwaysClamp);
     if (ImGui::IsItemDeactivatedAfterEdit()) config::save(options);
     if (ImGui::Checkbox("Open when the game starts", &options.open)) config::save(options);
+    updates();
     ImGui::TextColored(SOFT, "%s, plugin %s. Home: show / hide", game, VF_VERSION);
 }
 
@@ -599,7 +630,7 @@ void window(const SPICE_SDK_D3D9_FRAME& frame) {
             tab("Current map", 0, current);
             tab("Session", 1, session);
             tab("Random", 2, random_map);
-            tab("Settings", 3, connection);
+            tab(update::status().state == update::State::available ? "Settings (update)###settings" : "Settings###settings", 3, connection);
             ImGui::EndTabBar();
         }
     }

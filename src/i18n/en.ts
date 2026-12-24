@@ -107,6 +107,12 @@ export const en: Messages = {
     mark: "Mark parts", stop: "Stop marking", overlay: "Show marks", howTo: "Drag over the part you want to mark, or click where it starts and then where it ends.", pickEnd: "Now click where the part ends.", parts: "Your parts", part: (n) => `Part ${n}`, remove: (name) => `Delete ${name}`,
   },
   companion: {
+    update: {
+      available: (v: string) => `A new plugin version is available: ${v}.`,
+      changes: "What changed", go: "Update", working: "Installing the new version…",
+      done: (v: string) => `Version ${v} is ready. Close the game, open it again and reload this page.`,
+      failed: "The update didn't work. Try again, or install the zip by hand.",
+    },
     pick: {
       go: "Go to the song in the game", stop: "Stop", moving: "Moving through the game's list. Any controller button stops it.",
       done: (chart: string) => `It is there. Choose ${chart} in the game.`,
@@ -139,7 +145,12 @@ export const en: Messages = {
     none: "There aren't enough scores to build a list yet.", mark: (t) => `Done: ${t}`, reached: "goal reached", swap: "Swap",
     after: "Once you import your new scores on Kamaitachi and press “Update”, the goals you reached are ticked automatically.",
     custom: ["Your charts", "The ones you added yourself. They stay when you make another list."],
-    customize: "Customise", sizes: "How many charts in each part", fewer: (p) => `Fewer in ${p}`, more: (p) => `More in ${p}`, which: "Which charts",
+    part: {
+      fresh: "New part", add: "Add a part", edit: "Edit", erase: "Delete part", up: (p) => `Move ${p} up`, down: (p) => `Move ${p} down`, effort: "Difficulty", goal: "Goal", from: "From level", to: "To level",
+      efforts: { easy: "Easy", medium: "Medium", hard: "Hard", any: "Any" }, goals: { any: "Any", score: "Score only", clear: "Clear only", uc: "UC only", none: "No goal" },
+      playedOnly: "Only charts you have already played.", vfOnly: "Charts that give you volforce come first. If there are only a few, others where you can improve the score or clear are mixed in. If none match the difficulty, you get the closest ones.",
+    },
+    customize: "Customise", sizes: "Parts of the session", fewer: (p) => `Fewer in ${p}`, more: (p) => `More in ${p}`, which: "Which charts",
     kinds: { mixed: "Mixed", new: "New", played: "Played" }, kindsNote: "Mixed gives about half of each, if there are enough charts.", build: "Make the list", defaults: "Reset values",
     short: (f, w) => `I only found ${f} of the ${w} charts you asked for. Try changing which charts are included or asking for more in another part.`,
     addMap: "Add a chart", add: "Add", setGoal: "Set a goal", blank: "The list is empty. Add charts yourself or make a new list.",

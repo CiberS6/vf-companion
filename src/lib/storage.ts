@@ -1,6 +1,6 @@
-import { HISTORY_DAYS, SESSION_SIZE_MAX } from "../config.ts";
-import { AUTO_PHASES, CHART_KINDS, cleanNames, DEFAULT_OPTIONS, isSession } from "./session.ts";
-import type { AutoPhase, ChartKind, PhaseNames, SessionItem, SessionOptions } from "./session.ts";
+import { HISTORY_DAYS } from "../config.ts";
+import { cleanBlocks, cleanNames, DEFAULT_BLOCKS, isSession } from "./session.ts";
+import type { Block, PhaseNames, SessionItem } from "./session.ts";
 import { cleanGoals, mergeGoals } from "./goals.ts";
 import type { Goals } from "./goals.ts";
 import { cleanSaved, mergeSaved } from "./savedSessions.ts";
@@ -134,22 +134,12 @@ export const readGoals = (userId: number): Goals => cleanGoals(read(`goals:${use
 /** Junta ao que já lá está, porque outro separador do browser pode ter guardado entretanto. */
 export const writeGoals = (userId: number, goals: Goals) => write(`goals:${userId}`, mergeGoals(readGoals(userId), goals));
 
-/** Quantos mapas em cada parte e que mapas: é do aparelho. Um valor estragado volta ao de origem. */
-export function readSessionOptions(): SessionOptions {
-  const raw = read("session-options") as { sizes?: Record<string, unknown>; kinds?: Record<string, unknown> } | null;
-  const size = (phase: AutoPhase) => {
-    const n = raw?.sizes?.[phase];
-    return Number.isInteger(n) && (n as number) >= 0 && (n as number) <= SESSION_SIZE_MAX ? n as number : DEFAULT_OPTIONS.sizes[phase];
-  };
-  return {
-    sizes: Object.fromEntries(AUTO_PHASES.map((p) => [p, size(p)])) as Record<AutoPhase, number>,
-    kinds: Object.fromEntries(AUTO_PHASES.map((p) => {
-      const kind = raw?.kinds?.[p] as ChartKind;
-      return [p, CHART_KINDS.includes(kind) ? kind : DEFAULT_OPTIONS.kinds[p]];
-    })) as Record<AutoPhase, ChartKind>,
-  };
-}
-export const writeSessionOptions = (options: SessionOptions) => write("session-options", options);
+/** As partes que o jogador está a preparar: são do aparelho. */
+export const readSessionBlocks = (): Block[] => cleanBlocks(read("session-options")) ?? [...DEFAULT_BLOCKS];
+export const writeSessionBlocks = (blocks: readonly Block[]) => write("session-options", blocks);
+/** As partes com que se fez a lista de agora. */
+export const readBuiltBlocks = (userId: number): Block[] | undefined => cleanBlocks(read(`session-blocks:${userId}`)) ?? undefined;
+export const writeBuiltBlocks = (userId: number, blocks: readonly Block[]) => write(`session-blocks:${userId}`, blocks);
 
 export const readRandom = (): RandomChoice => cleanChoice(read("random"));
 export const writeRandom = (choice: RandomChoice) => write("random", choice);

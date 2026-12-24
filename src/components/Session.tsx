@@ -1,19 +1,20 @@
-import { useCallback, useContext, useDeferredValue, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { FormEvent } from "react";
-import { SAVED_SESSIONS_MAX, SESSION_SIZE_MAX } from "../config.ts";
+import { SAVED_SESSIONS_MAX, SESSION_BLOCKS_MAX, SESSION_SIZE_MAX } from "../config.ts";
 import { useI18n } from "../i18n/index.tsx";
+import type { Messages } from "../i18n/pt.ts";
 import type { ChartEntry } from "../lib/types.ts";
 import { formatScore, formatVf, LAMP_SHORT } from "../lib/format.ts";
 import { evaluateGoal } from "../lib/goal.ts";
 import { applyGoals } from "../lib/goals.ts";
 import type { ChartIndex } from "../lib/model.ts";
 import type { Player } from "../lib/player.ts";
-import { addItem, AUTO_PHASES, buildSession, CHART_KINDS, DEFAULT_OPTIONS, PHASE_NAME_MAX, PHASES, swapItem } from "../lib/session.ts";
-import type { AutoPhase, Phase, PhaseNames, SessionItem, SessionOptions } from "../lib/session.ts";
+import { addItem, BLOCK_GOALS, buildSession, CHART_KINDS, DEFAULT_BLOCKS, EFFORTS, isNamed, isUsual, newBlock, PHASE_NAME_MAX, phaseOrder, swapItem, usesEffort, usesKind } from "../lib/session.ts";
+import type { Block, Phase, PhaseNames, SessionItem } from "../lib/session.ts";
 import { createChartSearch } from "../lib/search.ts";
 import { findByName, keptSessions, mergeSaved, putSession, saveSession } from "../lib/savedSessions.ts";
 import type { KeptSession, SavedSession } from "../lib/savedSessions.ts";
-import { companionToken, readPlaysAt, readSaved, readSession, readSessionAt, readSessionNames, readSessionOptions, writePlaysAt, writeSaved, writeSession, writeSessionAt, writeSessionNames, writeSessionOptions } from "../lib/storage.ts";
+import { companionToken, readBuiltBlocks, readPlaysAt, readSaved, readSession, readSessionAt, readSessionBlocks, readSessionNames, writeBuiltBlocks, writePlaysAt, writeSaved, writeSession, writeSessionAt, writeSessionBlocks, writeSessionNames } from "../lib/storage.ts";
 import { difficultyOf } from "../lib/recommend.ts";
 import { gameNow, pullPlays, VIEW_FORMAT } from "../lib/companion.ts";
 import type { Shared, ViewRow } from "../lib/companion.ts";
@@ -26,15 +27,34 @@ import { GoalEditor } from "./GoalEditor.tsx";
 import { MarksContext } from "./marks.tsx";
 import { ChartName, Notice, Odds } from "./ui.tsx";
 
+const usualName = (t: Messages, phase: Phase) => (isNamed(phase) ? t.session[phase][0]! : t.session.part.fresh);
+const showLevel = (n: number) => (n < 17 ? String(n) : n.toFixed(1));
+/** Que mapas entram numa parte, numa linha. */
+function describe(t: Messages, b: Block): string {
+  const { from, to } = b;
+  const levels = from !== null && to !== null ? (from === to ? showLevel(from) : `${showLevel(from)}–${showLevel(to)}`) : from !== null ? `${showLevel(from)}+` : to !== null ? `≤ ${showLevel(to)}` : "";
+  return [
+    levels && `${t.history.byLevel} ${levels}`, usesEffort(b) && `${t.session.part.effort}: ${t.session.part.efforts[b.effort]}`,
+    usesKind(b) && t.session.kinds[b.kind], b.goal !== "any" && t.session.part.goals[b.goal],
+  ].filter(Boolean).join(" · ");
+}
+
 export function Session({ player, index, onRefresh }: { player: Player; index: ChartIndex; onRefresh: () => Promise<void> }) {
   const { t } = useI18n();
   const userId = player.data.user.id;
   const { hidden } = useContext(MarksContext);
-  const [options, setOptions] = useState<SessionOptions>(readSessionOptions);
-  useEffect(() => writeSessionOptions(options), [options]);
+  const [names, setNames] = useState<PhaseNames>(() => readSessionNames(userId));
+  useEffect(() => writeSessionNames(userId, names), [userId, names]);
+  // As partes que se estão a preparar. Os nomes dados antes de cada parte guardar o seu vêm da lista.
+  const [blocks, setBlocks] = useState<Block[]>(() => readSessionBlocks().map((b) => (b.name || !names[b.id] ? b : { ...b, name: names[b.id]! })));
+  useEffect(() => writeSessionBlocks(blocks), [blocks]);
+  // As partes com que se fez a lista de agora: servem para trocar mapas e seguem para os outros aparelhos.
+  const [built, setBuilt] = useState<Block[] | undefined>(() => readBuiltBlocks(userId));
+  const builtRef = useRef(built);
+  useEffect(() => { builtRef.current = built; if (built) writeBuiltBlocks(userId, built); }, [userId, built]);
   const [customizing, setCustomizing] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
-  const [items, keepItems] = useState<SessionItem[]>(() => readSession(userId) ?? buildSession(player, index, hidden, options));
+  const [items, keepItems] = useState<SessionItem[]>(() => readSession(userId) ?? buildSession(player, index, hidden, blocks));
   useEffect(() => writeSession(userId, items), [userId, items]);
   const [changedAt, setChangedAt] = useState(() => readSessionAt(userId));
   useEffect(() => writeSessionAt(userId, changedAt), [userId, changedAt]);
@@ -44,12 +64,11 @@ export function Session({ player, index, onRefresh }: { player: Player; index: C
     keepItems(next);
     setChangedAt((before) => Math.max(Date.now(), before + 1));
   };
-  const [names, setNames] = useState<PhaseNames>(() => readSessionNames(userId));
-  useEffect(() => writeSessionNames(userId, names), [userId, names]);
-  const nameOf = useCallback((phase: Phase) => names[phase] ?? t.session[phase][0]!, [names, t]);
+  const nameOf = useCallback((phase: Phase) => names[phase] ?? usualName(t, phase), [names, t]);
   const rename = (phase: Phase, name: string) => {
     const { [phase]: _, ...rest } = names;
     setNames(name.trim() ? { ...rest, [phase]: name.trim() } : rest);
+    setBlocks(blocks.map(({ name: old, ...b }) => (b.id === phase ? { ...b, ...(name.trim() && { name: name.trim() }) } : { ...b, ...(old && { name: old }) })));
     setChangedAt((before) => Math.max(Date.now(), before + 1));
   };
   const [playsAt, setPlaysAt] = useState(() => readPlaysAt(userId));
@@ -83,19 +102,22 @@ export function Session({ player, index, onRefresh }: { player: Player; index: C
   const total = player.summary.total;
   const view = useMemo((): ViewRow[] => [
     { kind: "summary", text: `${player.data.user.username}  VF ${formatVf(total)}  ·  ${t.session.done(done, rows.length)}` },
-    ...PHASES.flatMap((phase): ViewRow[] => {
+    ...phaseOrder(items).flatMap((phase): ViewRow[] => {
       const list = rows.filter((r) => r.item.phase === phase);
       return list.length ? [{ kind: "phase", text: nameOf(phase) }, ...list.map(({ item, chart, goal, reached }): ViewRow => ({
         kind: "chart", done: item.done || reached, meter: goal?.meter ?? 0,
         text: `${chart.title} [${chart.difficulty} ${chart.levelNum}]`,
         goal: goal ? `${formatScore(goal.score)} ${LAMP_SHORT[goal.lamp]}` : "",
         difficulty: goal && goal.probability !== null ? difficultyOf(goal.probability).toFixed(1) : "",
-        gain: goal ? `+${formatVf(goal.gain)}` : "", gameID: chart.gameID,
+        gain: goal?.gain ? `+${formatVf(goal.gain)}` : "", gameID: chart.gameID,
       }))] : [];
     }),
-  ], [rows, done, total, player, t, nameOf]);
-  const shared = useMemo((): Shared => ({ userId, at: changedAt, readAt: player.data.fetchedAt, items, format: VIEW_FORMAT, saved, names, playsAt }), [userId, changedAt, player, items, saved, names, playsAt]);
-  const link = useCompanion(shared, view, useCallback((remote: Shared) => { keepItems(remote.items); setChangedAt(remote.at); if (remote.names) setNames(remote.names); if (remote.playsAt !== undefined) setPlaysAt(remote.playsAt); setEditing(null); }, []),
+  ], [items, rows, done, total, player, t, nameOf]);
+  const shared = useMemo((): Shared => ({ userId, at: changedAt, readAt: player.data.fetchedAt, items, format: VIEW_FORMAT, saved, names, blocks: built, playsAt }), [userId, changedAt, player, items, saved, names, built, playsAt]);
+  const link = useCompanion(shared, view, useCallback((remote: Shared) => { keepItems(remote.items); setChangedAt(remote.at); if (remote.names) setNames(remote.names);
+      // Só muda o que se está a preparar aqui se o outro aparelho fez uma lista com outras partes.
+      if (remote.blocks && JSON.stringify(remote.blocks) !== JSON.stringify(builtRef.current)) { setBuilt(remote.blocks); setBlocks(remote.blocks); }
+      if (remote.playsAt !== undefined) setPlaysAt(remote.playsAt); setEditing(null); }, []),
     useCallback((remote: SavedSession[]) => setSaved((mine) => mergeSaved(mine, remote)), []));
 
   // Os mapas que o jogo viu serem jogados ficam feitos. Só depois de a lista estar acertada com a do jogo.
@@ -139,16 +161,18 @@ export function Session({ player, index, onRefresh }: { player: Player; index: C
   };
 
   const renew = () => {
-    const next = buildSession(player, index, hidden, options, items.filter((i) => i.phase === "custom"));
+    const next = buildSession(player, index, hidden, blocks, items.filter((i) => i.phase === "custom"));
     const found = next.filter((i) => i.phase !== "custom").length;
-    const wanted = AUTO_PHASES.reduce((sum, p) => sum + options.sizes[p], 0);
+    const wanted = blocks.reduce((sum, b) => sum + b.size, 0);
     setMessage(found < wanted ? t.session.short(found, wanted) : "");
     setItems(next);
+    setBuilt(blocks);
+    setNames({ ...(names.custom && { custom: names.custom }), ...Object.fromEntries(blocks.flatMap((b) => (b.name?.trim() ? [[b.id, b.name.trim()]] : []))) });
     setEditing(null);
     setCustomizing(false);
   };
   const swap = (id: string) => {
-    const next = swapItem(items, id, player, index, hidden, options);
+    const next = swapItem(items, id, player, index, hidden, built ?? blocks);
     setMessage(next === items ? t.session.noMore : "");
     setItems(next);
   };
@@ -174,17 +198,19 @@ export function Session({ player, index, onRefresh }: { player: Player; index: C
         </div>
       )}
       {shelf && <Shelf saved={saved} charts={charts} empty={!items.length} onSave={save} onLoad={load} onErase={erase} />}
-      {customizing && <Options nameOf={nameOf} options={options} onChange={setOptions} onBuild={renew} />}
+      {customizing && <Options index={index} blocks={blocks} onChange={setBlocks} onBuild={renew} />}
       <AddChart index={index} taken={new Set(items.map((i) => i.chartID))} onAdd={(id) => setItems(addItem(items, id, player))} />
       {message && <Notice>{message}</Notice>}
       {!rows.length && <Notice>{player.recommendations.length ? t.session.blank : t.session.none}</Notice>}
-      {PHASES.map((phase) => {
+      {phaseOrder(items).map((phase) => {
         const list = rows.filter((r) => r.item.phase === phase);
         if (!list.length) return null;
+        const b = (built ?? blocks).find((x) => x.id === phase);
+        const about = isNamed(phase) && (!b || isUsual(b)) ? t.session[phase][1] : b && describe(t, b);
         return (
           <div className="group" key={phase}>
-            <PhaseTitle name={nameOf(phase)} usual={t.session[phase][0]!} onRename={(name) => rename(phase, name)} />
-            <p className="hint">{t.session[phase][1]}</p>
+            <PhaseTitle name={nameOf(phase)} usual={usualName(t, phase)} onRename={(name) => rename(phase, name)} />
+            {about && <p className="hint">{about}</p>}
             <ul className="rows session">
               {list.map(({ item, chart, goal, reached }) => {
                 const pb = pbs.get(chart.chartID);
@@ -208,7 +234,7 @@ export function Session({ player, index, onRefresh }: { player: Player; index: C
                       </p>
                     </div>
                     {goal && !reached && (
-                      <div className="card-gain"><b>+{formatVf(goal.gain)}</b>{goal.probability !== null && <Odds probability={goal.probability} />}</div>
+                      <div className="card-gain">{goal.gain > 0 && <b>+{formatVf(goal.gain)}</b>}{goal.probability !== null && <Odds probability={goal.probability} />}</div>
                     )}
                     {editing === chart.chartID && !checked && (
                       <GoalEditor chart={chart} index={index} player={player}
@@ -289,39 +315,92 @@ function Shelf({ saved, charts, empty, onSave, onLoad, onErase }: {
   );
 }
 
-function Options({ nameOf, options, onChange, onBuild }: { nameOf: (phase: Phase) => string; options: SessionOptions; onChange: (options: SessionOptions) => void; onBuild: () => void }) {
+/** As partes da próxima lista: ordem, quantos mapas, e que mapas entram em cada uma. */
+function Options({ index, blocks, onChange, onBuild }: { index: ChartIndex; blocks: Block[]; onChange: (blocks: Block[]) => void; onBuild: () => void }) {
   const { t } = useI18n();
-  const { sizes, kinds } = options;
-  const set = (phase: AutoPhase, n: number) => onChange({ ...options, sizes: { ...sizes, [phase]: n } });
+  const [open, setOpen] = useState<Phase | null>(null);
+  const levels = useMemo(() => [...new Set(index.charts.map((c) => c.levelNum))].sort((a, b) => a - b), [index]);
+  const change = (id: Phase, to: Partial<Block>) => onChange(blocks.map((b) => (b.id === id ? { ...b, ...to } : b)));
+  const move = (at: number, by: 1 | -1) => {
+    const next = [...blocks];
+    [next[at], next[at + by]] = [next[at + by]!, next[at]!];
+    onChange(next);
+  };
+  const add = () => {
+    const id = `p${Date.now().toString(36)}`;
+    onChange([...blocks, newBlock(id)]);
+    setOpen(id);
+  };
   return (
     <div className="card session-options">
       <h3>{t.session.sizes}</h3>
       <ul>
-        {AUTO_PHASES.map((phase) => {
-          const name = nameOf(phase);
+        {blocks.map((b, at) => {
+          const name = b.name?.trim() || usualName(t, b.id);
+          const editing = open === b.id;
           return (
-            <li key={phase}>
-              <b>{name}</b>
+            <li key={b.id}>
+              <div className="block-name"><b>{name}</b><small>{describe(t, b)}</small></div>
               <div className="stepper">
-                <button type="button" aria-label={t.session.fewer(name)} disabled={sizes[phase] === 0} onClick={() => set(phase, sizes[phase] - 1)}>−</button>
-                <output>{sizes[phase]}</output>
-                <button type="button" aria-label={t.session.more(name)} disabled={sizes[phase] === SESSION_SIZE_MAX} onClick={() => set(phase, sizes[phase] + 1)}>+</button>
+                <button type="button" aria-label={t.session.fewer(name)} disabled={b.size === 0} onClick={() => change(b.id, { size: b.size - 1 })}>−</button>
+                <output>{b.size}</output>
+                <button type="button" aria-label={t.session.more(name)} disabled={b.size === SESSION_SIZE_MAX} onClick={() => change(b.id, { size: b.size + 1 })}>+</button>
               </div>
-              <div className="kinds" role="group" aria-label={`${name}: ${t.session.which}`}>
-                {CHART_KINDS.map((kind) => (
-                  <button type="button" key={kind} disabled={sizes[phase] === 0} aria-pressed={kinds[phase] === kind}
-                    onClick={() => onChange({ ...options, kinds: { ...kinds, [phase]: kind } })}>{t.session.kinds[kind]}</button>
-                ))}
+              <div className="block-actions">
+                <button type="button" className="link" aria-expanded={editing} aria-label={`${editing ? t.common.close : t.session.part.edit}: ${name}`} onClick={() => setOpen(editing ? null : b.id)}>{editing ? t.common.close : t.session.part.edit}</button>
+                <button type="button" className="ghost" aria-label={t.session.part.up(name)} disabled={at === 0} onClick={() => move(at, -1)}>↑</button>
+                <button type="button" className="ghost" aria-label={t.session.part.down(name)} disabled={at === blocks.length - 1} onClick={() => move(at, 1)}>↓</button>
               </div>
+              {editing && <BlockEditor block={b} levels={levels} last={blocks.length === 1} onChange={(to) => change(b.id, to)} onErase={() => { onChange(blocks.filter((x) => x !== b)); setOpen(null); }} />}
             </li>
           );
         })}
       </ul>
-      <p className="hint">{t.session.kindsNote}</p>
+      {blocks.length < SESSION_BLOCKS_MAX && <p><button type="button" className="ghost" onClick={add}>+ {t.session.part.add}</button></p>}
       <div className="mark-buttons">
         <button type="button" className="ghost primary" onClick={onBuild}>{t.session.build}</button>
-        <button type="button" className="ghost" onClick={() => onChange(DEFAULT_OPTIONS)}>{t.session.defaults}</button>
+        <button type="button" className="ghost" onClick={() => { onChange([...DEFAULT_BLOCKS]); setOpen(null); }}>{t.session.defaults}</button>
       </div>
+    </div>
+  );
+}
+
+function BlockEditor({ block, levels, last, onChange, onErase }: { block: Block; levels: number[]; last: boolean; onChange: (to: Partial<Block>) => void; onErase: () => void }) {
+  const { t } = useI18n();
+  const { from, to } = block;
+  const usual = usualName(t, block.id);
+  const pick = (value: string) => (value ? Number(value) : null);
+  return (
+    <div className="block-editor">
+      <label>{t.session.newName}
+        <input value={block.name ?? ""} maxLength={PHASE_NAME_MAX} placeholder={usual} autoComplete="off" onChange={(e) => onChange({ name: e.target.value })} /></label>
+      <Choice label={t.session.part.goal} all={BLOCK_GOALS} value={block.goal} names={t.session.part.goals} onPick={(goal) => onChange({ goal })} />
+      {usesEffort(block) && <Choice label={t.session.part.effort} all={EFFORTS} value={block.effort} names={t.session.part.efforts} onPick={(effort) => onChange({ effort })} />}
+      <div className="block-levels">
+        <label>{t.session.part.from}
+          <select value={from ?? ""} onChange={(e) => { const n = pick(e.target.value); onChange({ from: n, ...(n !== null && to !== null && n > to && { to: n }) }); }}>
+            <option value="">{t.session.part.efforts.any}</option>{levels.map((l) => <option key={l} value={l}>{showLevel(l)}</option>)}
+          </select></label>
+        <label>{t.session.part.to}
+          <select value={to ?? ""} onChange={(e) => { const n = pick(e.target.value); onChange({ to: n, ...(n !== null && from !== null && n < from && { from: n }) }); }}>
+            <option value="">{t.session.part.efforts.any}</option>{levels.map((l) => <option key={l} value={l}>{showLevel(l)}</option>)}
+          </select></label>
+      </div>
+      {usesKind(block)
+        ? <Choice label={t.session.which} all={CHART_KINDS} value={block.kind} names={t.session.kinds} onPick={(kind) => onChange({ kind })} />
+        : <p className="hint">{t.session.part.playedOnly}</p>}
+      {usesKind(block) && block.kind === "mixed" && <p className="hint">{t.session.kindsNote}</p>}
+      {block.goal !== "none" && <p className="hint">{t.session.part.vfOnly}</p>}
+      {!last && <button type="button" className="link" onClick={onErase}>{t.session.part.erase}</button>}
+    </div>
+  );
+}
+
+function Choice<T extends string>({ label, all, value, names, onPick }: { label: string; all: readonly T[]; value: T; names: Record<T, string>; onPick: (value: T) => void }) {
+  return (
+    <div className="choice" role="group" aria-label={label}>
+      <span>{label}</span>
+      <div>{all.map((x) => <button type="button" key={x} aria-pressed={x === value} onClick={() => onPick(x)}>{names[x]}</button>)}</div>
     </div>
   );
 }

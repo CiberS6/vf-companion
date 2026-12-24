@@ -7,11 +7,12 @@ if (-not (Test-Path "$release/vfcompanion/site/index.html")) { throw "Run build.
 $version = [regex]::Match((Get-Content "$root/src/overlay.h" -Raw), 'VF_VERSION "([\d.]+)"').Groups[1].Value
 $out = "$root/build/package"
 $folder = "$out/vf-companion-$version"
-if (Test-Path $out) { Get-ChildItem $out | Remove-Item -Recurse -Force }
+# A pasta pode estar aberta no Explorador, e ai o Windows nao a deixa apagar: apagam-se so os ficheiros.
+if (Test-Path $out) { Get-ChildItem $out -Recurse -File | Remove-Item -Force; Get-ChildItem $out | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue }
 New-Item -ItemType Directory -Force "$folder/licenses" | Out-Null
 Copy-Item "$release/vfcompanion.dll", "$root/phone-usb.cmd", "$root/phone-usb.ps1" $folder
-New-Item -ItemType Directory "$folder/vfcompanion" | Out-Null
-Copy-Item -Recurse "$release/vfcompanion/site" "$folder/vfcompanion/site"
+New-Item -ItemType Directory -Force "$folder/vfcompanion/site" | Out-Null
+Copy-Item -Recurse "$release/vfcompanion/site/*" "$folder/vfcompanion/site"
 Copy-Item "$root/README.md" "$folder/README.txt"
 Copy-Item "$root/vendor/spicesdk/LICENSE.txt" "$folder/licenses/spice2x-sdk.txt"
 Copy-Item "$root/vendor/imgui/LICENSE.txt" "$folder/licenses/dear-imgui.txt"

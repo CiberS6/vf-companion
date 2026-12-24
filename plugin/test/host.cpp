@@ -85,7 +85,8 @@ int main(int argc, char** argv) {
     bool kept = true;
     int shown = 0;
     const auto show = [&] {
-        if (!old) return;
+        // Sem apresentar a imagem, o D3D9 vai guardando os desenhos e a memória sobe.
+        if (!old) { dev->Present(nullptr, nullptr, nullptr, nullptr); return; }
         IDirect3DTexture9* texture = nullptr;
         IDirect3DSurface9 *mine = nullptr, *back = nullptr, *after = nullptr;
         IDirect3DSwapChain9* chain = nullptr;

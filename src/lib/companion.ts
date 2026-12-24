@@ -7,8 +7,8 @@ import type { Lamp } from "./types.ts";
 import { COMPANION_SESSION_MAX } from "../config.ts";
 import { cleanSaved, mergeSaved } from "./savedSessions.ts";
 import type { SavedSession } from "./savedSessions.ts";
-import { cleanNames, isSession } from "./session.ts";
-import type { PhaseNames, SessionItem } from "./session.ts";
+import { cleanBlocks, cleanNames, isSession } from "./session.ts";
+import type { Block, PhaseNames, SessionItem } from "./session.ts";
 
 /**
  * Ligação ao plugin do jogo (pasta plugin/). O plugin guarda um texto: na primeira linha o estado da app,
@@ -26,6 +26,8 @@ export interface Shared {
   /** Sessões guardadas com nome. Falta nas versões antigas da app. */
   saved?: SavedSession[];
   names?: PhaseNames;
+  /** As partes com que se fez a lista, para os outros aparelhos fazerem outra igual. */
+  blocks?: Block[];
   /** Última play vista pelo jogo que já contou para a lista. */
   playsAt?: number;
 }
@@ -51,7 +53,7 @@ export function encodeShared(shared: Shared, view: ViewRow[]): string {
 export function decodeShared(body: string): Shared | null {
   try {
     const raw = JSON.parse(body.split("\n", 1)[0]!) as Shared | null;
-    return raw && [raw.userId, raw.at, raw.readAt].every(Number.isFinite) && isSession(raw.items) ? { ...raw, ...(raw.saved && { saved: cleanSaved(raw.saved) }), ...(raw.names && { names: cleanNames(raw.names) }), ...("playsAt" in raw && { playsAt: Number(raw.playsAt) || 0 }) } : null;
+    return raw && [raw.userId, raw.at, raw.readAt].every(Number.isFinite) && isSession(raw.items) ? { ...raw, ...(raw.saved && { saved: cleanSaved(raw.saved) }), ...(raw.names && { names: cleanNames(raw.names) }), ...(raw.blocks && { blocks: cleanBlocks(raw.blocks) ?? undefined }), ...("playsAt" in raw && { playsAt: Number(raw.playsAt) || 0 }) } : null;
   } catch { return null; }
 }
 
@@ -112,6 +114,22 @@ export async function pushSession(rev: number, body: string, token: Token): Prom
     const res = await fetch(`${BASE}/session?rev=${rev}`, { method: "PUT", headers: { "X-Companion-Token": token.get() }, body });
     return res.ok ? Number(await res.text()) : null;
   } catch { return null; }
+}
+
+/** Versão nova do plugin, tal como ele a conta (update.cpp). */
+export interface GameUpdate { state: "idle" | "checking" | "current" | "available" | "working" | "done" | "failed"; latest: string }
+/** null se o plugin não responder, se o código ainda não foi escrito ou se for uma versão sem atualizações. */
+export async function pullUpdate(token: Token): Promise<GameUpdate | null> {
+  try {
+    const res = await fetch(`${BASE}/update`, { headers: { "X-Companion-Token": token.get() } });
+    return res.ok ? ((await res.json()) as GameUpdate) : null;
+  } catch { return null; }
+}
+/** Pede ao plugin para instalar a versão nova. */
+export async function installUpdate(token: Token): Promise<boolean> {
+  try {
+    return (await fetch(`${BASE}/update`, { method: "PUT", headers: { "X-Companion-Token": token.get() }, body: "install" })).ok;
+  } catch { return false; }
 }
 
 /** Como vai a escolha de um mapa no jogo, pela ordem dos números do plugin (pick.h). */

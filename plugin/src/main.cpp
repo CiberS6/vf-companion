@@ -5,6 +5,7 @@
 #include "jump.h"
 #include "overlay.h"
 #include "server.h"
+#include "update.h"
 #include "watch.h"
 #include "spicesdk.h"
 
@@ -24,6 +25,7 @@ void __cdecl on_destroy() {
     overlay::release();
     jump::remove();
     watch::remove();
+    update::stop();
     server::stop();
     info("closing");
 }
@@ -53,7 +55,9 @@ SPICE_SDK_ENTRY_POINT spice_sdk_entry_point(spice_sdk_init_func* init) {
     }
     info(line);
     const auto options = config::load();
+    if (const auto said = update::finish(); !said.empty()) info(said.c_str());
     server::start(options.port, options.lan);
+    update::start(options.updates);
     // Sem janela, o site funciona na mesma, e é aqui que se encontra o código.
     if (!window) {
         std::snprintf(line, sizeof(line), "open http://localhost:%d and use the code %s", options.port, server::status().code.c_str());

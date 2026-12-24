@@ -22,6 +22,7 @@
 #include "goal.h"
 #include "overlay.h"
 #include "steps.h"
+#include "update.h"
 
 namespace server {
 namespace {
@@ -364,14 +365,23 @@ Reply session(const Request& r) {
     return {200, "text/plain", std::to_string(revision)};
 }
 
+Reply updates(const Request& r) {
+    if (r.method == "GET") return {200, "application/json", update::json()};
+    const auto task = r.body == "check" ? update::Task::check : r.body == "install" ? update::Task::install : r.body == "back" ? update::Task::back : update::Task::none;
+    if (task == update::Task::none) return {400, "text/plain", "bad task"};
+    update::ask(task);
+    return {200, "text/plain", "ok"};
+}
+
 Reply answer(const Request& r) {
     if (!good_host(r.host)) return {403, "text/plain", "bad host"};
     if (r.path == "/companion/info" && r.method == "GET") return {200, "application/json", "{\"name\":\"vfcompanion\",\"version\":\"" VF_VERSION "\"}"};
     if (r.path == "/companion/pair" && r.method == "POST") return pair(r.body);
     const bool get = r.method == "GET", put = r.method == "PUT";
-    if (((r.path == "/companion/session" || r.path == "/companion/goals" || r.path == "/companion/notes") && (get || put)) || ((r.path == "/companion/now" || r.path == "/companion/plays") && get) || ((r.path == "/companion/charts" || r.path == "/companion/pick") && put)) {
+    if (((r.path == "/companion/session" || r.path == "/companion/goals" || r.path == "/companion/notes" || r.path == "/companion/update") && (get || put)) || ((r.path == "/companion/now" || r.path == "/companion/plays") && get) || ((r.path == "/companion/charts" || r.path == "/companion/pick") && put)) {
         { std::lock_guard hold(lock); if (!same(r.token, token)) return {401, "text/plain", "pair first"}; }
         if (r.path == "/companion/notes") return notes_of(r);
+        if (r.path == "/companion/update") return updates(r);
         if (r.path == "/companion/plays") return plays_of();
         return r.path == "/companion/session" ? session(r) : r.path == "/companion/goals" ? goals_of(r) : r.path == "/companion/now" ? now(r) : r.path == "/companion/pick" ? put_pick(r) : put_charts(r);
     }

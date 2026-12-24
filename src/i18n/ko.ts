@@ -105,6 +105,12 @@ export const ko: Messages = {
     mark: "구간 표시하기", stop: "표시 종료", overlay: "표시 보기", howTo: "표시할 구간을 드래그하거나, 시작 지점과 끝 지점을 차례로 누르세요.", pickEnd: "이제 구간이 끝나는 지점을 누르세요.", parts: "내가 표시한 구간", part: (n) => `구간 ${n}`, remove: (name) => `${name} 삭제`,
   },
   companion: {
+    update: {
+      available: (v: string) => `플러그인 새 버전이 있습니다: ${v}`,
+      changes: "변경 내용", go: "업데이트", working: "새 버전을 설치하는 중…",
+      done: (v: string) => `버전 ${v} 준비가 끝났습니다. 게임을 껐다가 다시 켜고 이 페이지를 새로 고치세요.`,
+      failed: "업데이트하지 못했습니다. 다시 시도하거나 zip을 직접 설치하세요.",
+    },
     pick: {
       go: "게임에서 이 곡으로 이동", stop: "중지", moving: "게임 목록을 이동하는 중입니다. 컨트롤러 버튼을 누르면 멈춥니다.",
       done: (chart: string) => `도착했습니다. 게임에서 ${chart}을(를) 고르세요.`,
@@ -137,7 +143,12 @@ export const ko: Messages = {
     none: "목록을 만들 만큼 스코어가 충분하지 않습니다.", mark: (t) => `완료: ${t}`, reached: "목표 달성", swap: "바꾸기",
     after: "Kamaitachi에서 새 스코어를 가져온 뒤 “업데이트”를 누르면 달성한 목표가 자동으로 표시됩니다.",
     custom: ["직접 고른 채보", "직접 추가한 채보입니다. 목록을 새로 만들어도 남습니다."],
-    customize: "맞춤 설정", sizes: "부분별 채보 수", fewer: (p) => `${p} 줄이기`, more: (p) => `${p} 늘리기`, which: "채보 종류",
+    part: {
+      fresh: "새 부분", add: "부분 추가", edit: "변경", erase: "부분 삭제", up: (p) => `${p} 위로`, down: (p) => `${p} 아래로`, effort: "난이도", goal: "목표", from: "최저 레벨", to: "최고 레벨",
+      efforts: { easy: "쉬움", medium: "보통", hard: "어려움", any: "상관없음" }, goals: { any: "상관없음", score: "점수만", clear: "클리어만", uc: "UC만", none: "목표 없음" },
+      playedOnly: "이미 플레이한 채보만 들어갑니다.", vfOnly: "볼포스가 오르는 채보를 먼저 고릅니다. 적으면 점수나 클리어를 올릴 수 있는 채보를 추가합니다. 그 난이도의 채보가 없으면 가장 가까운 것을 고릅니다.",
+    },
+    customize: "맞춤 설정", sizes: "세션 구성", fewer: (p) => `${p} 줄이기`, more: (p) => `${p} 늘리기`, which: "채보 종류",
     kinds: { mixed: "섞기", new: "새 채보", played: "플레이함" }, kindsNote: "섞기는 채보가 충분하면 절반씩 고릅니다.", build: "목록 만들기", defaults: "기본값으로",
     short: (f, w) => `요청한 채보 ${w}개 중 ${f}개만 찾았습니다. 채보 종류를 바꾸거나 다른 부분을 늘려 보세요.`,
     addMap: "채보 추가", add: "추가", setGoal: "목표 정하기", blank: "목록이 비어 있습니다. 채보를 직접 추가하거나 새 목록을 만드세요.",

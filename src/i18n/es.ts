@@ -107,6 +107,12 @@ export const es: Messages = {
     mark: "Marcar partes", stop: "Dejar de marcar", overlay: "Mostrar marcas", howTo: "Arrastra sobre la parte que quieras marcar, o pulsa donde empieza y luego donde acaba.", pickEnd: "Ahora pulsa donde acaba la parte.", parts: "Tus partes", part: (n) => `Parte ${n}`, remove: (name) => `Borrar ${name}`,
   },
   companion: {
+    update: {
+      available: (v: string) => `Hay una versión nueva del plugin: ${v}.`,
+      changes: "Qué ha cambiado", go: "Actualizar", working: "Instalando la versión nueva…",
+      done: (v: string) => `La versión ${v} está lista. Cierra el juego, vuelve a abrirlo y recarga esta página.`,
+      failed: "No se pudo actualizar. Prueba otra vez o instala el zip a mano.",
+    },
     pick: {
       go: "Ir a la canción en el juego", stop: "Parar", moving: "Recorriendo la lista del juego. Cualquier botón del mando lo para.",
       done: (chart: string) => `Ya está ahí. Elige ${chart} en el juego.`,
@@ -139,7 +145,12 @@ export const es: Messages = {
     none: "Todavía no hay scores suficientes para hacer una lista.", mark: (t) => `Hecho: ${t}`, reached: "objetivo cumplido", swap: "Cambiar",
     after: "Cuando importes los scores nuevos en Kamaitachi y pulses “Actualizar”, los objetivos cumplidos se marcan solos.",
     custom: ["Tus charts", "Los que añadiste a mano. Se quedan cuando haces otra lista."],
-    customize: "Personalizar", sizes: "Cuántos charts en cada parte", fewer: (p) => `Menos en ${p}`, more: (p) => `Más en ${p}`, which: "Qué charts",
+    part: {
+      fresh: "Parte nueva", add: "Añadir parte", edit: "Cambiar", erase: "Borrar parte", up: (p) => `Subir ${p}`, down: (p) => `Bajar ${p}`, effort: "Dificultad", goal: "Objetivo", from: "Desde el nivel", to: "Hasta el nivel",
+      efforts: { easy: "Fácil", medium: "Media", hard: "Difícil", any: "Cualquiera" }, goals: { any: "Cualquiera", score: "Solo score", clear: "Solo clear", uc: "Solo UC", none: "Sin objetivo" },
+      playedOnly: "Solo entran charts que ya jugaste.", vfOnly: "Primero entran charts que te dan volforce. Si son pocos, se mezclan con otros en los que puedes mejorar el score o el clear. Si no hay ninguno con esa dificultad, entran los más cercanos.",
+    },
+    customize: "Personalizar", sizes: "Partes de la sesión", fewer: (p) => `Menos en ${p}`, more: (p) => `Más en ${p}`, which: "Qué charts",
     kinds: { mixed: "Mixto", new: "Nuevos", played: "Ya jugados" }, kindsNote: "Mixto da más o menos la mitad de cada, si hay charts suficientes.", build: "Hacer la lista", defaults: "Restablecer valores",
     short: (f, w) => `Solo encontré ${f} de los ${w} charts que pediste. Prueba a cambiar qué charts entran o a pedir más en otra parte.`,
     addMap: "Añadir un chart", add: "Añadir", setGoal: "Definir objetivo", blank: "La lista está vacía. Añade charts a mano o haz una lista nueva.",

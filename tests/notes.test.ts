@@ -61,7 +61,7 @@ describe("mapas jogados e nomes das partes", () => {
     expect(decodeShared(text)).toEqual(shared);
     expect(decide(shared, { ...shared, playsAt: undefined })).toBe("push");
     expect(decide(shared, shared)).toBe("same");
-    expect(cleanNames({ farm: "  ", risk: ` ${"x".repeat(40)}`, outro: "a" })).toEqual({ risk: "x".repeat(24) });
+    expect(cleanNames({ farm: "  ", risk: ` ${"x".repeat(40)}`, "não serve": "a", p1a2: "Minha" })).toEqual({ risk: "x".repeat(24), p1a2: "Minha" });
   });
 });
 

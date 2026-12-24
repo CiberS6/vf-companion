@@ -5,7 +5,7 @@ A plugin for [spice2x](https://github.com/spice2x/spice2x.github.io) that shows 
 - **Current map**: your record, the next goal and the parts you marked for practice
 - **Session**: today's list, with buttons to go to the previous or next chart
 - **Random**: draws a chart from the levels and difficulties you pick
-- **Settings**: the connection code, phone access, opacity and whether the window opens with the game
+- **Settings**: updates, the connection code, phone access, opacity and whether the window opens with the game
 
 Goals, favourites, saved sessions and the current chart stay in sync between the game, your PC and your phone.
 
@@ -54,10 +54,14 @@ Use this if the Wi-Fi is weak. It creates no network, so it does not disturb the
 
 ## Update or remove
 
-- **Update**: close the game, replace `vfcompanion.dll` and delete the `vfcompanion/site` folder before copying the new one. Your session and goals are kept.
+- **Update** (from 0.11.0): when a new version is out, the plugin's **Settings** tab and the app show an **Update** button. Press it, wait for "ready", then close the game and open it again. Your session, goals and favourites are kept.
+- **Go back**: after an update, **Settings** has a **Go back to** button for the version you had before.
+- **Update by hand** (older versions, or if the button fails): close the game, replace `vfcompanion.dll` and delete the `vfcompanion/site` folder before copying the new one.
 - **Remove**: take `vfcompanion.dll` out of **Inject DLL Hooks**, then delete it and the `vfcompanion` folder.
 
 The chart list inside the plugin only changes when you install a newer version.
+
+To find new versions, the plugin asks GitHub once each time the game starts. It sends nothing about you or your scores, but GitHub sees your IP address, as any website does. It never installs anything until you press the button, and it checks that the download matches the one GitHub lists. To stop it asking, turn off **Look for updates when the game starts**.
 
 **Never share `vfcompanion/token.txt`**: it is the key your devices use to connect to your PC.
 
@@ -68,6 +72,7 @@ The chart list inside the plugin only changes when you install a newer version.
 | No window | Press Home. Check that `log.txt` has lines with `vfcompanion`. If it says `window failed`, the app still works: open the address and use the code written there |
 | "Port 8573 is in use" | Close the game, set another `Port=` in `vfcompanion/config.ini` and start again |
 | "The vfcompanion/site folder is missing" | Copy the whole `vfcompanion` folder, not just the DLL |
+| "Could not reach GitHub" | Check your connection and press **Update** or **Check for updates** again, or update by hand |
 | "Stop on a song in song select first" | Move to any song, then try again |
 | "That song is not in this folder" | Open a folder in the game that has the song |
 

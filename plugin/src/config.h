@@ -11,6 +11,8 @@ struct Options {
     float opacity = 0.92f;
     /** Abrir a janela com o jogo. Desligado, só aparece com a tecla Home. */
     bool open = false;
+    /** Perguntar ao GitHub se há uma versão nova quando o jogo abre. Nunca instala sozinho. */
+    bool updates = true;
 };
 const std::filesystem::path& folder();
 Options load();

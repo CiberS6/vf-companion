@@ -1,5 +1,5 @@
 import {
-  LAMP_NEIGHBOURS, MAX_REACH, DIFFICULTY_EVEN, DIFFICULTY_SPREAD, METER_LIMITS, MIN_FIT_SCORE, MIN_GAIN, MIN_LAMP_EVIDENCE, MIN_PROBABILITY, MIN_PROBABILITY_NEW,
+  FINE_TARGETS, LAMP_NEIGHBOURS, MAX_REACH, DIFFICULTY_EVEN, DIFFICULTY_SPREAD, METER_LIMITS, MIN_FIT_SCORE, MIN_GAIN, MIN_LAMP_EVIDENCE, MIN_PROBABILITY, MIN_PROBABILITY_NEW,
   LAMP_ONLY, LAMP_ONLY_ALL, REPLAY_LAMP_FACTOR, SCORE_STEP, TARGET_SCORES, TRY_REACH, UC_MIN_SCORE,
 } from "../config.ts";
 import { newLampBase, newLampLevel, normalQuantile, predict, predictCombo, scoreProbability } from "./model.ts";
@@ -241,9 +241,17 @@ function topAttributes(z: number[] | null): (keyof Radar)[] {
 
 const round3 = (x: number) => Math.round(x * 1000) / 1000;
 
+/** Que mapas e dificuldades servem quando não se exige que o objetivo dê volforce. */
+export interface AnyGain { charts: readonly ChartEntry[]; meters: readonly Meter[] }
+
+/**
+ * Com `only`, melhora só o score ou só o clear de mapas já jogados. Com `free`, entram também mapas que não mexem no total:
+ * o `gain` passa a ser quanto o próprio mapa melhora.
+ */
 export function recommend(
-  summary: VolforceSummary, index: ChartIndex, model: PlayerModel, samples: Sample[],
+  summary: VolforceSummary, index: ChartIndex, model: PlayerModel, samples: Sample[], only: "score" | "lamp" | null = null, free: AnyGain | null = null,
 ): Recommendation[] {
+  const targets = free ? [...TARGET_SCORES, ...FINE_TARGETS] : TARGET_SCORES;
   const pbs = new Map(summary.rated.map((r) => [r.pb.chartID, r]));
   const inB50 = new Set(summary.b50.map((r) => r.pb.chartID));
   // Pedido milhões de vezes: chaves em número, porque criar um texto de cada vez demorava segundos.
@@ -261,12 +269,14 @@ export function recommend(
   };
 
   const out: Recommendation[] = [];
-  for (const chart of index.charts) {
+  for (const chart of free?.charts ?? index.charts) {
     const current = pbs.get(chart.chartID) ?? null;
+    if (only && !current) continue;
     const level = current?.chart.levelNum ?? chart.levelNum;
-    const baseline = current && inB50.has(chart.chartID) ? current.vf : summary.floor;
+    const baseline = free ? current?.vf ?? chartVolforce(level, LOWEST_TARGET, "CLEAR")
+      : current && inB50.has(chart.chartID) ? current.vf : summary.floor;
     // Atalho: nem com o melhor objetivo possível este chart daria ganho.
-    const bestScore = Math.max(current?.pb.scoreData.score ?? 0, ...TARGET_SCORES);
+    const bestScore = Math.max(current?.pb.scoreData.score ?? 0, ...targets);
     const bestLamp = LAMPS[Math.max(MAXXIVE, current ? lampRank(current.pb.scoreData.lamp) : 0)]!;
     if (round3(chartVolforce(level, bestScore, bestLamp) - baseline) < MIN_GAIN) continue;
 
@@ -278,28 +288,31 @@ export function recommend(
     const nowScore = known?.score ?? 0;
     const nowLamp = current ? lampRank(current.pb.scoreData.lamp) : lampRank("FAILED");
     // UC e PUC nunca são objetivo aqui; quem já os tem mantém-nos.
-    const lamps = LAMPS.filter((_, i) => i === nowLamp || (i > nowLamp && i <= MAXXIVE));
+    // Sem volforce em jogo, subir o score de um mapa que continua por passar não é objetivo.
+    const lamps = LAMPS.filter((lamp, i) => !(free && lamp === "FAILED") && (i === nowLamp || (i > nowLamp && i <= MAXXIVE)));
 
     const minProbability = current ? MIN_PROBABILITY : MIN_PROBABILITY_NEW;
     let best: Recommendation | null = null;
-    for (const score of new Set([nowScore, ...TARGET_SCORES.filter((t) => t > nowScore)])) {
+    for (const score of new Set([nowScore, ...targets.filter((t) => t > nowScore)].sort((x, y) => (free ? y - x : 0)))) {
       const pScore = score === nowScore ? 1 : scoreProbability(score, mu, sigma);
       if (score === 0 || pScore < minProbability) continue;
       let combo: number | null = null;
       for (const lamp of lamps) {
         const needsLamp = lampRank(lamp) > nowLamp;
         const needsScore = score > nowScore;
-        if (!needsLamp && !needsScore) continue;
+        if ((!needsLamp && !needsScore) || (only === "score" && needsLamp) || (only === "lamp" && needsScore)) continue;
         const vf = chartVolforce(level, score, lamp);
         const gain = round3(vf - baseline);
         if (gain < MIN_GAIN) continue;
+        // Já não chega ao melhor, nem que o clear fosse certo. Sem isto, a lista da sessão demorava o dobro.
+        if (free && best && gain * pScore <= best.gain * best.probability) continue;
         const joint = jointProbability(
           score, nowScore, mu, sigma, needsLamp ? (s) => lampChanceFor((l) => near(s, l), s, lamp, known, { ...features, fit: model.newLamps }) : null);
         if (joint === null) continue;
         // Igual para todos os clears deste score.
         combo ??= atLeastCombo(model, near, features, chart.maxChain, known, score, 0);
         const probability = Math.max(joint, combo);
-        if (probability < minProbability) continue;
+        if (probability < minProbability || (free && !free.meters.includes(meterOf(probability)))) continue;
         if (best && gain * probability <= best.gain * best.probability) continue;
         best = {
           chart, current, target: { score, lamp, vf }, needsScore, needsLamp, gain, probability,
@@ -328,16 +341,16 @@ export interface UcRecommendation {
   probability: number;
 }
 
-/** Charts já com S onde só falta o UC. Fica numa lista à parte. */
-export function recommendUc(summary: VolforceSummary, index: ChartIndex, model: PlayerModel, samples: Sample[]): UcRecommendation[] {
+/** Charts já com S onde só falta o UC. Fica numa lista à parte. Com `free`, também os que não mexem no total. */
+export function recommendUc(summary: VolforceSummary, index: ChartIndex, model: PlayerModel, samples: Sample[], free: ((features: ChartFeatures) => boolean) | null = null): UcRecommendation[] {
   const inB50 = new Set(summary.b50.map((r) => r.pb.chartID));
   const chains = new Map(index.charts.map((c) => [c.chartID, c.maxChain]));
   return summary.rated.flatMap((current): UcRecommendation[] => {
     const { score, lamp } = current.pb.scoreData;
     const features = index.features.get(current.pb.chartID);
-    if (!features || score < UC_MIN_SCORE || lampRank(lamp) >= UC) return [];
+    if (!features || score < UC_MIN_SCORE || lampRank(lamp) >= UC || (free && !free(features))) return [];
     const vf = chartVolforce(current.chart.levelNum, score, LAMPS[UC]!);
-    const gain = round3(vf - (inB50.has(current.pb.chartID) ? current.vf : summary.floor));
+    const gain = round3(vf - (free || inB50.has(current.pb.chartID) ? current.vf : summary.floor));
     if (gain < MIN_GAIN) return [];
     return [{ current, vf, gain, probability: comboChance(model, (s, l) => lampProbability(samples, features.d, s, l), features, chains.get(current.pb.chartID) ?? null, knownOf(model, current.pb), score, "ULTIMATE CHAIN") }];
   }).sort((a, b) => b.gain * b.probability - a.gain * a.probability);

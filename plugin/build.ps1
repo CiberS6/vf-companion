@@ -9,7 +9,7 @@ $clang = if (Test-Path "$tools/bin/clang++.exe") { "$tools/bin/clang++.exe" } el
 New-Item -ItemType Directory -Force $out | Out-Null
 # Sem o caminho desta pasta dentro do DLL.
 $common = "-std=c++20", "-ffile-prefix-map=$root=plugin", "-O2", "-static", "-I$root/vendor/spicesdk", "-I$imgui", "-include", "$root/src/imgui_config.h", "-I$imgui/backends", "-I$root/vendor/minhook/include"
-$src = "main", "overlay", "canvas", "config", "server", "watch", "book", "pick", "jump" | ForEach-Object { "$root/src/$_.cpp" }
+$src = "main", "overlay", "canvas", "config", "server", "watch", "book", "pick", "jump", "update", "unzip" | ForEach-Object { "$root/src/$_.cpp" }
 $lib = "imgui", "imgui_draw", "imgui_tables", "imgui_widgets", "backends/imgui_impl_dx9" | ForEach-Object { "$imgui/$_.cpp" }
 
 # O ImGui e o MinHook não mudam: compila-se uma vez, tudo ao mesmo tempo.
@@ -25,7 +25,7 @@ foreach ($name in "buffer", "hook", "trampoline", "hde/hde64") {
   $objects += $object
 }
 
-& $clang @common -Wall -Wextra -shared -s -o "$out/vfcompanion.dll" @src @objects -ld3d9 -ldwmapi -lgdi32 -limm32 -luser32 -lws2_32 -liphlpapi -lbcrypt
+& $clang @common -Wall -Wextra -shared -s -o "$out/vfcompanion.dll" @src @objects -ld3d9 -ldwmapi -lgdi32 -limm32 -luser32 -lws2_32 -liphlpapi -lbcrypt -lwinhttp
 if ($LASTEXITCODE) { throw "O plugin nao compilou" }
 & $clang @common -Wall -o "$out/host.exe" "$root/test/host.cpp" -ld3d9 -lgdi32 -luser32
 if ($LASTEXITCODE) { throw "O teste nao compilou" }
@@ -50,6 +50,8 @@ if ($LASTEXITCODE) { throw "O teste da escolha falhou" }
 if ($LASTEXITCODE) { throw "O teste do salto nao compilou" }
 & "$out/jump.exe"
 if ($LASTEXITCODE) { throw "O teste do salto falhou" }
+
+& "$root/test/update.ps1" -Clang $clang -Common $common
 
 # Pasta pronta a copiar para o jogo: o DLL e o site.
 $release = "$out/release"

@@ -5,10 +5,10 @@ import { radarGoals } from "../src/lib/gameRadar.ts";
 import { buildChartIndex } from "../src/lib/model.ts";
 import { findNearly } from "../src/lib/nearly.ts";
 import { analyzePlayer } from "../src/lib/player.ts";
-import { addItem, buildSession, DEFAULT_OPTIONS, swapItem } from "../src/lib/session.ts";
+import { addItem, buildSession, cleanBlocks, DEFAULT_BLOCKS, EFFORTS, isUsual, newBlock, phaseOrder, swapItem, warmupBase } from "../src/lib/session.ts";
 import { addToHistory, readMarks, readSession, toggleMark, writeMarks } from "../src/lib/storage.ts";
 import { trainingLadder } from "../src/lib/training.ts";
-import type { SessionOptions } from "../src/lib/session.ts";
+import type { Block, ChartKind } from "../src/lib/session.ts";
 import type { ChartEntry, Lamp, PbsBody } from "../src/lib/types.ts";
 import { nextGradeAt } from "../src/lib/volforce.ts";
 
@@ -58,15 +58,16 @@ describe("quase lá", () => {
 
 describe("sessão", () => {
   const random = () => 0.4;
+  const change = (to: Record<string, Partial<Block>>) => DEFAULT_BLOCKS.map((b) => ({ ...b, ...to[b.id] }));
+  const level = (id: string) => index.features.get(id)!.level;
   it("vai do aquecimento ao difícil, sem repetir nem usar escondidos", () => {
-    const first = buildSession(me, index, none, DEFAULT_OPTIONS, [], random);
+    const first = buildSession(me, index, none, DEFAULT_BLOCKS, [], random);
     const hidden = new Set([first[0]!.chartID]);
-    const items = buildSession(me, index, hidden, DEFAULT_OPTIONS, [], random);
+    const items = buildSession(me, index, hidden, DEFAULT_BLOCKS, [], random);
     expect(new Set(items.map((i) => i.chartID)).size).toBe(items.length);
     expect(items.some((i) => hidden.has(i.chartID))).toBe(false);
     const warm = items.filter((i) => i.phase === "warmup");
     expect(warm).toHaveLength(3);
-    const level = (id: string) => index.features.get(id)!.d;
     expect(warm.every((i) => level(i.chartID) <= me.model!.experience && i.target === null)).toBe(true);
     expect(level(warm[0]!.chartID)).toBeLessThan(level(warm[2]!.chartID));
     for (const phase of ["safe", "farm", "risk"] as const) {
@@ -75,10 +76,20 @@ describe("sessão", () => {
       expect(list.every((i) => i.target !== null)).toBe(true);
     }
   });
+  it("aquece abaixo do B50, mesmo com alguns recordes muito acima dele", () => {
+    const strong = { ...me, model: { ...me.model!, experience: me.model!.experience + 3 } };
+    const base = warmupBase(strong, index);
+    for (const warmup of ["played", "new"] as const) {
+      const items = buildSession(strong, index, none, change({ warmup: { size: 5, kind: warmup } }), [], random);
+      const warm = items.filter((i) => i.phase === "warmup");
+      expect(warm).toHaveLength(5);
+      expect(warm.every((i) => index.features.get(i.chartID)!.d <= base)).toBe(true);
+    }
+  });
   it("respeita a quantidade e o tipo de mapas de cada parte", () => {
     const played = new Set(me.summary.rated.map((r) => r.pb.chartID));
-    const build = (kinds: SessionOptions["kinds"], sizes = { warmup: 4, safe: 2, farm: 0, risk: 2 }) => {
-      const items = buildSession(me, index, none, { sizes, kinds }, [], random);
+    const build = (kinds: Record<string, ChartKind>, sizes: Record<string, number> = { warmup: 4, safe: 2, farm: 0, risk: 2 }) => {
+      const items = buildSession(me, index, none, DEFAULT_BLOCKS.map((b) => ({ ...b, size: sizes[b.id]!, kind: kinds[b.id]! })), [], random);
       expect(new Set(items.map((i) => i.chartID)).size).toBe(items.length);
       return (phase: string) => { const list = items.filter((i) => i.phase === phase); return [list.length, list.filter((i) => !played.has(i.chartID)).length]; };
     };
@@ -89,7 +100,7 @@ describe("sessão", () => {
   });
   it("aquece com mapas novos mais fáceis, e troca-os por outros novos", () => {
     const played = new Set(me.summary.rated.map((r) => r.pb.chartID));
-    const options = { ...DEFAULT_OPTIONS, kinds: { ...DEFAULT_OPTIONS.kinds, warmup: "new" as const } };
+    const options = change({ warmup: { kind: "new" } });
     const items = buildSession(me, index, none, options, [], random);
     const warm = items.filter((i) => i.phase === "warmup");
     expect(warm.every((i) => !played.has(i.chartID) && index.features.get(i.chartID)!.d < me.model!.experience)).toBe(true);
@@ -102,17 +113,122 @@ describe("sessão", () => {
     const mine = addItem(addItem([], rec.chart.chartID, me), "C299", me);
     expect(mine).toMatchObject([{ phase: "custom", target: { score: rec.target.score } }, { phase: "custom", target: null }]);
     expect(addItem(mine, "C299", me)).toBe(mine);
-    const items = buildSession(me, index, none, DEFAULT_OPTIONS, mine, random);
+    const items = buildSession(me, index, none, DEFAULT_BLOCKS, mine, random);
     expect(items.slice(0, 2)).toEqual(mine);
     expect(new Set(items.map((i) => i.chartID)).size).toBe(items.length);
   });
   it("troca um mapa por outro da mesma parte, ou deixa a lista igual", () => {
-    const items = buildSession(me, index, none, DEFAULT_OPTIONS, [], random);
-    const next = swapItem(items, items[0]!.chartID, me, index, none, DEFAULT_OPTIONS, random);
+    const items = buildSession(me, index, none, DEFAULT_BLOCKS, [], random);
+    const next = swapItem(items, items[0]!.chartID, me, index, none, DEFAULT_BLOCKS, random);
     expect(next[0]!.phase).toBe("warmup");
     expect(items.map((i) => i.chartID)).not.toContain(next[0]!.chartID);
     expect(next.slice(1)).toEqual(items.slice(1));
-    expect(swapItem(items, items[0]!.chartID, me, index, new Set(charts.map((c) => c.chartID)), DEFAULT_OPTIONS, random)).toBe(items);
+    expect(swapItem(items, items[0]!.chartID, me, index, new Set(charts.map((c) => c.chartID)), DEFAULT_BLOCKS, random)).toBe(items);
+  });
+});
+
+describe("partes da sessão à escolha", () => {
+  const random = () => 0.4;
+  const pb = new Map(me.summary.rated.map((r) => [r.pb.chartID, r.pb.scoreData]));
+  const level = (id: string) => index.features.get(id)!.level;
+  const only = (b: Partial<Block>, p = me) => buildSession(p, index, none, [{ ...newBlock("p1"), size: 6, ...b }], [], random);
+
+  it("respeita os níveis, com e sem objetivo", () => {
+    for (const goal of ["none", "any"] as const) {
+      for (const kind of ["new", "played", "mixed"] as const) {
+        const list = only({ goal, kind, from: 17.5, to: 18.2 });
+        expect(list.length, `${goal} ${kind}`).toBeGreaterThan(0);
+        expect(list.every((i) => level(i.chartID) >= 17.5 && level(i.chartID) <= 18.2 && (i.target === null) === (goal === "none"))).toBe(true);
+      }
+    }
+    const spread = only({ goal: "none", from: 16, to: 18 }).map((i) => level(i.chartID));
+    expect(spread).toHaveLength(6);
+    expect(spread[5]! - spread[0]!).toBeGreaterThan(1.5);
+    expect(only({ goal: "none", from: 15.5 }).every((i) => level(i.chartID) >= 15.5)).toBe(true);
+    expect(only({ goal: "none", to: 15.5 }).every((i) => level(i.chartID) <= 15.5)).toBe(true);
+    expect(only({ goal: "none", from: 21, to: 22 })).toEqual([]);
+  });
+  it("sobe só o score, só o clear ou só o UC, em mapas já jogados", () => {
+    const score = only({ goal: "score" });
+    expect(score).toHaveLength(6);
+    expect(score.every((i) => i.target!.score > pb.get(i.chartID)!.score && i.target!.lamp === pb.get(i.chartID)!.lamp)).toBe(true);
+    const clear = only({ goal: "clear" });
+    expect(clear.length).toBeGreaterThan(0);
+    expect(clear.every((i) => i.target!.score === pb.get(i.chartID)!.score && i.target!.lamp !== pb.get(i.chartID)!.lamp)).toBe(true);
+    const close = player(1, 0, Object.fromEntries(["C200", "C202", "C204"].map((id) => [id, [9_996_000, "MAXXIVE CLEAR"]])));
+    const uc = only({ goal: "uc" }, close);
+    expect(uc.length).toBeGreaterThan(0);
+    expect(uc.every((i) => i.target!.lamp === "ULTIMATE CHAIN" && ["C200", "C202", "C204"].includes(i.chartID))).toBe(true);
+  });
+  it("encontra mapas abaixo do B50, onde nada dá volforce", () => {
+    const strong = player(1, 20_000);
+    const low = { from: 15, to: 16 };
+    expect(strong.recommendations.some((r) => r.chart.levelNum <= 16)).toBe(false);
+    for (const goal of ["any", "score", "clear"] as const) for (const effort of EFFORTS) {
+      const list = only({ goal, effort, ...low }, strong);
+      // O jogador inventado tem poucos clears a que possa chegar.
+      expect(list.length, `${goal} ${effort}`).toBeGreaterThanOrEqual(goal === "clear" ? 1 : 6);
+      expect(list.every((i) => i.target && level(i.chartID) >= 15 && level(i.chartID) <= 16)).toBe(true);
+    }
+    const scores = new Map(strong.summary.rated.map((r) => [r.pb.chartID, r.pb.scoreData]));
+    expect(only({ goal: "score", ...low }, strong).every((i) => i.target!.score > scores.get(i.chartID)!.score)).toBe(true);
+    // Os que dão volforce continuam primeiro.
+    const gains = new Set(strong.recommendations.map((r) => r.chart.chartID));
+    expect(only({ goal: "any", size: 5 }, strong).filter((i) => gains.has(i.chartID))).toHaveLength(Math.min(5, gains.size));
+  });
+  it("varia os níveis dentro do intervalo, por ordem, sem ficar preso às pontas", () => {
+    let seed = 1;
+    const dice = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (const goal of ["none", "any"] as const) {
+      const seen = new Map<number, number>();
+      for (let k = 0; k < 60; k++) {
+        const levels = buildSession(me, index, none, [{ ...newBlock("warmup"), size: 3, goal, from: 17, to: 18.4 }], [], dice).map((i) => level(i.chartID));
+        expect(levels).toHaveLength(3);
+        if (goal === "none") expect(levels).toEqual([...levels].sort((a, b) => a - b));
+        for (const l of levels) seen.set(l, (seen.get(l) ?? 0) + 1);
+      }
+      // 15 níveis no intervalo: todos aparecem e nenhum domina.
+      expect(seen.size, goal).toBe(15);
+      expect(Math.max(...seen.values()), goal).toBeLessThan(40);
+    }
+  });
+  it("não repete sempre os poucos mapas que dão volforce", () => {
+    const strong = player(1, 20_000);
+    const levels = [...new Set(strong.recommendations.map((r) => r.chart.levelNum))].sort((x, y) => x - y);
+    let seed = 7;
+    const dice = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const lowest = levels[0]!;
+    const seen = new Set<string>();
+    for (let k = 0; k < 30; k++) for (const i of buildSession(strong, index, none, [{ ...newBlock("p1"), size: 3, goal: "any", from: 15, to: lowest }], [], dice)) seen.add(i.chartID);
+    expect(seen.size).toBeGreaterThan(20);
+  });
+  it("segue a ordem escolhida, com os mapas à mão a seguir à primeira parte", () => {
+    const mine = addItem([], "C299", me);
+    const blocks = [{ ...newBlock("p2"), size: 2 }, { ...DEFAULT_BLOCKS[0]!, size: 2 }, { ...newBlock("p1"), size: 2 }];
+    const items = buildSession(me, index, none, blocks, mine, random);
+    expect(phaseOrder(items)).toEqual(["p2", "custom", "warmup", "p1"]);
+    expect(new Set(items.map((i) => i.chartID)).size).toBe(7);
+    expect(phaseOrder(mine)).toEqual(["custom"]);
+  });
+  it("troca mapas dentro das regras da parte, mesmo que ela já não exista", () => {
+    const b = { ...newBlock("p1"), size: 3, goal: "none" as const, from: 16, to: 17 };
+    const items = buildSession(me, index, none, [b], [], random);
+    for (const blocks of [[b], []]) {
+      const next = swapItem(items, items[1]!.chartID, me, index, none, blocks, random)[1]!;
+      expect(next.chartID).not.toBe(items[1]!.chartID);
+      expect(next).toMatchObject({ phase: "p1", target: null });
+      expect(Math.abs(level(next.chartID) - level(items[1]!.chartID))).toBeLessThanOrEqual(1);
+    }
+  });
+  it("lê as opções antigas e ignora o que estiver estragado", () => {
+    const old = cleanBlocks({ sizes: { warmup: 5, farm: 99 }, kinds: { farm: "new" } })!;
+    expect(old.map((b) => [b.id, b.size, b.kind])).toEqual([["warmup", 5, "played"], ["safe", 3, "mixed"], ["farm", 5, "new"], ["risk", 2, "mixed"]]);
+    expect(old.every(isUsual)).toBe(true);
+    expect(cleanBlocks(null)).toBeNull();
+    const good: Block = { ...newBlock("p1"), name: "Treta", from: 18, to: 18.5 };
+    expect(cleanBlocks([good, good, null, { id: "custom" }, { id: "a b" }, { id: "p2", size: -1, goal: "x" }])).toEqual([good, { ...newBlock("p2"), size: 0 }]);
+    expect(cleanBlocks(Array.from({ length: 20 }, (_, i) => newBlock(`p${i}`)))).toHaveLength(8);
+    expect(isUsual({ ...DEFAULT_BLOCKS[0]!, from: 17 })).toBe(false);
   });
 });
 

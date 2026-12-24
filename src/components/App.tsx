@@ -24,6 +24,7 @@ import { GoalsContext } from "./goals.tsx";
 import { MarksContext } from "./marks.tsx";
 import { Profile } from "./Profile.tsx";
 import { Recommendations } from "./Recommendations.tsx";
+import { GameUpdate } from "./GameUpdate.tsx";
 import { NowPlaying } from "./NowPlaying.tsx";
 import { PickToast } from "./PickButton.tsx";
 import { Session } from "./Session.tsx";
@@ -192,6 +193,7 @@ export function App() {
         )}
         {index && (
           <>
+            <GameUpdate />
             {player && <NowPlaying player={player} index={index} onGoals={addGoals} onMarks={setMarks} />}
             <PickToast />
             {player && (

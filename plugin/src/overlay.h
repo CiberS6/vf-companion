@@ -1,7 +1,10 @@
 #pragma once
 #include "spicesdk.h"
 
-#define VF_VERSION "0.10.4"
+// Os testes compilam-no também com uma versão antiga.
+#ifndef VF_VERSION
+#define VF_VERSION "0.11.0"
+#endif
 
 // Janela por cima do jogo. Tudo corre na thread que desenha o jogo.
 namespace overlay {

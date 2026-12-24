@@ -107,6 +107,12 @@ export const pt = {
     mark: "Marcar partes", stop: "Parar de marcar", overlay: "Mostrar marcas", howTo: "Arrasta por cima da parte que queres marcar, ou carrega onde começa e depois onde acaba.", pickEnd: "Agora carrega onde a parte acaba.", parts: "As tuas partes", part: (n: number) => `Parte ${n}`, remove: (name: string) => `Apagar ${name}`,
   },
   companion: {
+    update: {
+      available: (v: string) => `Há uma versão nova do plugin: ${v}.`,
+      changes: "O que mudou", go: "Atualizar", working: "A instalar a versão nova…",
+      done: (v: string) => `A versão ${v} está pronta. Fecha o jogo, volta a abri-lo e atualiza esta página.`,
+      failed: "Não deu para atualizar. Tenta outra vez ou instala o zip à mão.",
+    },
     pick: {
       go: "Ir para a música no jogo", stop: "Parar", moving: "A andar pela lista do jogo. Qualquer botão do comando para.",
       done: (chart: string) => `Já lá está. Escolhe ${chart} no jogo.`,
@@ -139,7 +145,12 @@ export const pt = {
     none: "Ainda não há scores que cheguem para montar uma lista.", mark: (title: string) => `Feito: ${title}`, reached: "objetivo cumprido", swap: "Trocar",
     after: "Quando importares os scores novos no Kamaitachi e carregares em “Atualizar”, os objetivos cumpridos ficam marcados sozinhos.",
     custom: ["Os teus mapas", "Os que juntaste à mão. Ficam quando fazes outra lista."],
-    customize: "Personalizar", sizes: "Quantos mapas em cada parte", fewer: (part: string) => `Menos em ${part}`, more: (part: string) => `Mais em ${part}`, which: "Que mapas",
+    part: {
+      fresh: "Parte nova", add: "Juntar parte", edit: "Mudar", erase: "Apagar parte", up: (p: string) => `Subir ${p}`, down: (p: string) => `Descer ${p}`, effort: "Dificuldade", goal: "Objetivo", from: "Do nível", to: "Ao nível",
+      efforts: { easy: "Fácil", medium: "Média", hard: "Difícil", any: "Qualquer" }, goals: { any: "Qualquer", score: "Só score", clear: "Só clear", uc: "Só UC", none: "Sem objetivo" },
+      playedOnly: "Só entram mapas que já jogaste.", vfOnly: "Primeiro entram mapas que te dão volforce. Se forem poucos, juntam-se outros em que podes melhorar o score ou o clear. Se não houver nenhum com essa dificuldade, entram os mais próximos.",
+    },
+    customize: "Personalizar", sizes: "Partes da sessão", fewer: (part: string) => `Menos em ${part}`, more: (part: string) => `Mais em ${part}`, which: "Que mapas",
     kinds: { mixed: "Misto", new: "Novos", played: "Já jogados" }, kindsNote: "Misto dá cerca de metade de cada, se houver mapas que cheguem.", build: "Fazer a lista", defaults: "Repor os valores",
     short: (found: number, wanted: number) => `Só encontrei ${found} dos ${wanted} mapas que pediste. Experimenta mudar que mapas entram ou pedir mais noutra parte.`,
     addMap: "Juntar um mapa", add: "Juntar", setGoal: "Definir objetivo", blank: "A lista está vazia. Junta mapas à mão ou faz uma lista nova.",

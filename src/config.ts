@@ -181,8 +181,15 @@ export const UC_MIN_SCORE = 9_900_000;
 
 /** "Quase lá": pontos que podem faltar para a grade seguinte. */
 export const NEAR_GAP = 20_000;
-/** Aquecimento da sessão: distância abaixo da experiência do jogador, do primeiro mapa ao último. */
+/**
+ * Aquecimento da sessão: distância abaixo do mapa do meio do B50, do primeiro mapa ao último.
+ * Em 935 sessões de 27 jogadores, as três primeiras plays ficaram 1.55, 1.40 e 1.20 abaixo.
+ */
 export const WARMUP_RANGE = { from: 2, to: 1 };
+/** O mesmo para cada dificuldade de uma parte sem objetivo. Negativo = acima do mapa do meio do B50. */
+export const PLAIN_RANGE = { easy: WARMUP_RANGE, medium: { from: 1, to: 0 }, hard: { from: 0, to: -0.5 }, any: { from: 2, to: 0 } };
+/** Até que distância da dificuldade pedida se aceita um mapa sem objetivo. */
+export const PLAIN_REACH = 0.5;
 /** De onde vêm as imagens das charts. `null` tira a chart do site e deixa só o link. */
 export const CHART_IMAGES_URL = "https://sdvxindexasset.com/img" as string | null;
 /** O mesmo, por dentro deste site: é o que deixa ler o tempo de cada coluna. Só existe com `npm run dev` ou `npm run preview`. */
@@ -192,14 +199,22 @@ export const CHART_MIN_SCALE = 0.45;
 export const CHART_ZOOMS = [1, 1.4, 2, 2.8, 4];
 /** De onde o browser mostra as capas. Não são copiadas para o site. `null` desliga-as em todo o lado. */
 export const JACKETS_URL = `${CHART_INDEX_SITE}/img` as string | null;
+/** Até que distância da dificuldade pedida se procuram, para aquecer, mapas que corram bem ao jogador. */
+export const WARMUP_NEAR = 0.3;
 /** Diferença de dificuldade entre os mapas novos sorteados para o mesmo lugar do aquecimento. */
 export const WARMUP_SPREAD = 0.1;
 /** Mapas em cada parte da sessão, se o jogador não mudar. */
 export const SESSION_SIZES = { warmup: 3, safe: 3, farm: 5, risk: 2 };
+/** Máximo de partes numa sessão. */
+export const SESSION_BLOCKS_MAX = 8;
 /** Máximo que se pode pedir em cada parte. */
 export const SESSION_SIZE_MAX = 15;
 /** Para não sair sempre a mesma lista, sorteia entre as melhores (tantas vezes o número pedido). */
 export const SESSION_POOL = 3;
+/** Mapas sem volforce calculados para uma parte, repartidos pelos níveis: calculá-los todos demorava segundos. */
+export const SESSION_SAMPLE = 120;
+/** Scores pedidos também nos mapas que não dão volforce: ali o jogador já costuma ter mais de 9.95M. */
+export const FINE_TARGETS = [9_970_000, 9_980_000, 9_990_000];
 /** Treino: distância à experiência do jogador e quanto o atributo tem de se destacar no mapa (z). */
 export const TRAINING_RANGE = [-1.5, 0.5] as const;
 export const TRAINING_STEPS = 8;
@@ -235,6 +250,12 @@ export const COMPANION_POLL_MS = 700;
 export const COMPANION_RETRY_MS = 5000;
 /** Porta do plugin neste PC, para a versão de desenvolvimento o encontrar. */
 export const COMPANION_PORT = 8573;
+/** Página com as versões do plugin e o que mudou em cada uma. */
+export const UPDATES_URL = "https://github.com/CiberS6/vf-companion/releases/latest";
+/** Quando se volta a perguntar ao plugin se há versão nova: ele próprio só pergunta 15 segundos depois de o jogo abrir. */
+export const UPDATE_WAIT_MS = 25_000;
+/** De quanto em quanto tempo se vê como vai a instalação. */
+export const UPDATE_POLL_MS = 1500;
 
 /** Uma sessão do Kamaitachi acabada há mais tempo do que isto não é a de hoje. */
 export const SESSION_RECENT_MS = 12 * 60 * 60 * 1000;
