@@ -262,5 +262,8 @@ export function writeParts(chartID: string, parts: Part[], info: Pick<PartNote, 
   const { [chartID]: _, ...rest } = allParts();
   write("chart-parts", parts.length ? { ...rest, [chartID]: parts } : rest);
 }
+export const readStrengthShown = (): boolean => read("skill-strength") === true;
+export const writeStrengthShown = (on: boolean) => write("skill-strength", on);
+
 export const readPartsShown = (): boolean => read("chart-parts-shown") !== false;
 export const writePartsShown = (on: boolean) => write("chart-parts-shown", on);

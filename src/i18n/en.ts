@@ -302,6 +302,8 @@ export const en: Messages = {
     needMore: (min, n) => `It takes ${min} scores near your level to compare skills, and there are ${n}. Register more charts on Kamaitachi and try again.`,
     relativeAlt: (v) => `Skills against your level: ${v}`, strong: (a, b) => `You're strongest at **${a}**${b ? ` and **${b}**` : ""}`, flat: "No skill stands out",
     weak: (k) => `, and --${k}-- is what costs you the most`, end: ".",
+    showAs: "Show as", asError: "Error %", asStrength: "Strength",
+    strengthHint: "50 is what's expected of you, marked by the line in the middle. Most skills land between 40 and 60. The scale is this app's own, so don't compare it with other apps.",
     relativeHint: "The dashed line is your average. You're compared with yourself, not with other players: it shows where you score above or below what's expected at your level.",
     average: "average", less: (n) => `${n}% less error`, moreError: (n) => `${n}% more error`,
   },

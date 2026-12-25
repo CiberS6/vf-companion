@@ -6,7 +6,8 @@ import { formatScore, LAMP_SHORT, SKILL_LABELS } from "../lib/format.ts";
 import { GAME_RADAR_MAX, radarGoals } from "../lib/gameRadar.ts";
 import type { ChartIndex } from "../lib/model.ts";
 import type { Player } from "../lib/player.ts";
-import { relativeSkills } from "../lib/skills.ts";
+import { relativeSkills, skillStrength } from "../lib/skills.ts";
+import { readStrengthShown, writeStrengthShown } from "../lib/storage.ts";
 import { RADAR_KEYS } from "../lib/types.ts";
 import type { Radar } from "../lib/types.ts";
 import { ChartButton } from "./ChartDialog.tsx";
@@ -108,6 +109,8 @@ function GameRadarView({ player, index }: { player: Player; index: ChartIndex })
 
 function RelativeView({ player }: { player: Player }) {
   const { t } = useI18n();
+  const [bars, setBars] = useState(readStrengthShown);
+  const show = (on: boolean) => { setBars(on); writeStrengthShown(on); };
   const fit = player.model?.skills;
   if (!fit) {
     return (
@@ -131,14 +134,20 @@ function RelativeView({ player }: { player: Player }) {
             {rich((strong[0] ? t.skills.strong(SKILL_LABELS[strong[0].key], strong[1] && SKILL_LABELS[strong[1].key]) : t.skills.flat)
               + (weak.value < -NEUTRAL ? t.skills.weak(SKILL_LABELS[weak.key]) : "") + t.skills.end)}
           </p>
+          <div className="choices" role="group" aria-label={t.skills.showAs}>
+            <button type="button" aria-pressed={!bars} onClick={() => show(false)}>{t.skills.asError}</button>
+            <button type="button" aria-pressed={bars} onClick={() => show(true)}>{t.skills.asStrength}</button>
+          </div>
           <ul className="skill-list">
             {ranked.map(({ key, value }) => (
               <li key={key}>
                 <span><b>{SKILL_LABELS[key]}</b> <small>{t.skills.about[key]}</small></span>
-                <span className={value > NEUTRAL ? "up" : value < -NEUTRAL ? "down" : ""}>{describe(value, t)}</span>
+                <span className={value > NEUTRAL ? "up" : value < -NEUTRAL ? "down" : ""}>{bars ? <b>{skillStrength(value)}</b> : describe(value, t)}</span>
+                {bars && <i className="strength" aria-hidden="true"><i style={{ width: `${skillStrength(value)}%` }} className={value > NEUTRAL ? "up" : value < -NEUTRAL ? "down" : ""} /></i>}
               </li>
             ))}
           </ul>
+          {bars && <p className="hint">{t.skills.strengthHint}</p>}
           <p className="hint">
             {t.skills.relativeHint}
           </p>

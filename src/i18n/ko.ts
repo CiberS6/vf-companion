@@ -300,6 +300,8 @@ export const ko: Messages = {
     needMore: (min, n) => `스킬을 비교하려면 실력에 가까운 스코어가 ${min}개 필요하지만 지금은 ${n}개입니다. Kamaitachi에 채보를 더 등록한 뒤 다시 시도해 주세요.`,
     relativeAlt: (v) => `실력 대비 스킬: ${v}`, strong: (a, b) => `강점은 **${a}**${b ? `, **${b}**` : ""}입니다`, flat: "특별히 두드러지는 스킬이 없습니다",
     weak: (k) => `. 가장 약한 스킬은 --${k}--입니다`, end: ".",
+    showAs: "표시 방식", asError: "실수 비율", asStrength: "Strength",
+    strengthHint: "50이 나에게 예상되는 값이며 가운데 선으로 표시됩니다. 대부분의 스킬은 40~60 사이입니다. 이 앱만의 척도이므로 다른 앱의 수치와 비교할 수 없습니다.",
     relativeHint: "점선은 내 평균입니다. 다른 플레이어가 아니라 나 자신과 비교해, 실력에 비해 스코어가 높은지 낮은지를 보여 줍니다.",
     average: "평균", less: (n) => `실수 ${n}% 적음`, moreError: (n) => `실수 ${n}% 많음`,
   },

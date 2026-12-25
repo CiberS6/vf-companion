@@ -252,7 +252,7 @@ export function App() {
         )}
         {index && (
           <>
-            {player && <ImportScores key={player.data.user.id} player={player} link={importer} />}
+            {player && <ImportScores key={`import|${player.data.user.id}`} player={player} link={importer} />}
             <GameUpdate />
             {player && <NowPlaying player={player} index={index} background={importer.background} onGoals={addGoals} onMarks={setMarks} />}
             <PickToast />
@@ -263,10 +263,10 @@ export function App() {
                 ))}
               </nav>
             )}
-            {visible && tab === "today" && <Today key={visible.data.user.id} player={visible} index={index} last={lastVisit} recap={recap} onGo={setTab} />}
+            {visible && tab === "today" && <Today key={`today|${visible.data.user.id}`} player={visible} index={index} last={lastVisit} recap={recap} onGo={setTab} />}
             {/* As recomendações ficam montadas, para não perder filtros nem objetivos abertos. */}
             {visible && <div hidden={tab !== "recs"}><Recommendations key={visible.data.user.id} player={visible} index={index} /></div>}
-            {visible && tab === "session" && <Session key={visible.data.user.id} player={visible} index={index} importing={!!importer.setup} onRefresh={async () => { if (!importer.setup || !(await importer.run(true))) await reload(); }} />}
+            {visible && tab === "session" && <Session key={`session|${visible.data.user.id}`} player={visible} index={index} importing={!!importer.setup} onRefresh={async () => { if (!importer.setup || !(await importer.run(true))) await reload(); }} />}
             {player && <div hidden={tab !== "compare"}><Compare key={player.data.user.id} player={player} index={index} /></div>}
             {visible && <div hidden={tab !== "goal"}><Rank key={`${visible.data.user.id}|${visible.data.fetchedAt}`} player={visible} index={index} /></div>}
             {/* Só pede o histórico quando se abre o separador; depois fica montado, para não repetir pedidos. */}

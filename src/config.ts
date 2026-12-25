@@ -81,6 +81,8 @@ export const MAX_SKILL_Z = 2;
 export const MIN_SKILL_PBS = 100;
 export const SKILL_RIDGE = 20;
 export const SKILL_LEVEL_WINDOW = 0.5;
+/** Diferença típica entre as skills de um jogador (medida em 115 jogadores). Vale 10 pontos na escala de 0 a 100. */
+export const SKILL_SPREAD = 0.08;
 
 /**
  * Mapas já jogados, conferidos com 1 233 repetições em sessões antigas de três jogadores

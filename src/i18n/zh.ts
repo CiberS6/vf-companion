@@ -301,6 +301,8 @@ export const zh: Messages = {
     needMore: (min, n) => `比较技能需要 ${min} 个接近你水平的成绩，目前有 ${n} 个。请在 Kamaitachi 登记更多谱面后再试。`,
     relativeAlt: (v) => `相对你水平的技能：${v}`, strong: (a, b) => `你最擅长 **${a}**${b ? ` 和 **${b}**` : ""}`, flat: "没有特别突出的技能",
     weak: (k) => `，最吃力的是 --${k}--`, end: "。",
+    showAs: "显示方式", asError: "失分百分比", asStrength: "Strength",
+    strengthHint: "50是你的预期值，由中间的线标出。大多数技能在40到60之间。这是本应用自己的标准，请勿与其他应用的数值比较。",
     relativeHint: "虚线是你的平均值。这是与你自己相比，而不是与其他玩家相比：显示你在哪些方面高于或低于自己水平的预期。",
     average: "平均", less: (n) => `失分少${n}%`, moreError: (n) => `失分多${n}%`,
   },

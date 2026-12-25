@@ -1,4 +1,4 @@
-import { MAX_SKILL_Z, MIN_SKILL_PBS, SKILL_LEVEL_WINDOW, SKILL_RIDGE } from "../config.ts";
+import { MAX_SKILL_Z, MIN_SKILL_PBS, SKILL_LEVEL_WINDOW, SKILL_RIDGE, SKILL_SPREAD } from "../config.ts";
 import { RADAR_KEYS } from "./types.ts";
 import type { ChartEntry, Radar } from "./types.ts";
 
@@ -84,6 +84,9 @@ export function relativeSkills(fit: SkillFit): number[] {
   const mean = fit.coef.reduce((s, c) => s + c, 0) / fit.coef.length;
   return fit.coef.map((c) => c - mean);
 }
+
+/** Uma skill de relativeSkills numa escala de 0 a 100, em que 50 é o esperado. */
+export const skillStrength = (value: number): number => Math.max(0, Math.min(100, Math.round(50 + (10 * value) / SKILL_SPREAD)));
 
 export function skillEffect(fit: SkillFit, z: number[] | null): number {
   return z ? fit.c0 + fit.coef.reduce((s, c, k) => s + c * z[k]!, 0) : 0;

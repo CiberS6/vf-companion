@@ -302,6 +302,8 @@ export const es: Messages = {
     needMore: (min, n) => `Hacen falta ${min} scores cerca de tu nivel para comparar skills, y hay ${n}. Registra más charts en Kamaitachi y vuelve a intentarlo.`,
     relativeAlt: (v) => `Skills frente a tu nivel: ${v}`, strong: (a, b) => `Eres más fuerte en **${a}**${b ? ` y **${b}**` : ""}`, flat: "No hay ninguna skill que destaque",
     weak: (k) => `, y --${k}-- es lo que más te cuesta`, end: ".",
+    showAs: "Mostrar como", asError: "Porcentaje de error", asStrength: "Strength",
+    strengthHint: "50 es lo esperado para ti y lo marca la línea del centro. La mayoría de las skills queda entre 40 y 60. La escala es propia de esta app, así que no la compares con la de otras.",
     relativeHint: "La línea discontinua es tu media. Te comparas contigo, no con otros jugadores: muestra dónde puntúas por encima o por debajo de lo esperado para tu nivel.",
     average: "en la media", less: (n) => `${n}% menos error`, moreError: (n) => `${n}% más error`,
   },

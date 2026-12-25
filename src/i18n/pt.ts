@@ -302,6 +302,8 @@ export const pt = {
     needMore: (min: number, n: number) => `São precisos ${min} scores perto do teu nível para comparar skills, e há ${n}. Regista mais mapas no Kamaitachi e volta a tentar.`,
     relativeAlt: (v: string) => `Skills face ao teu nível: ${v}`, strong: (a: string, b?: string) => `És mais forte em **${a}**${b ? ` e **${b}**` : ""}`, flat: "Não há uma skill que se destaque",
     weak: (s: string) => `, e --${s}-- é o que mais te custa`, end: ".",
+    showAs: "Mostrar como", asError: "Percentagem de erro", asStrength: "Strength",
+    strengthHint: "50 é o esperado para ti e a linha ao meio marca-o. A maioria das skills fica entre 40 e 60. A escala é desta app, por isso não a compares com a de outras.",
     relativeHint: "A linha tracejada é a tua média. Compara-te contigo próprio, não com outros jogadores: mostra onde pontuas acima ou abaixo do esperado para o teu nível.",
     average: "na média", less: (n: number) => `${n}% menos erro`, moreError: (n: number) => `${n}% mais erro`,
   },

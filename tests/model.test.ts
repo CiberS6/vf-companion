@@ -6,7 +6,7 @@ import {
 import type { Sample } from "../src/lib/model.ts";
 import { checkGoal, easiestForGain, evaluateGoal, gainFor, goalTable, nextGoal, TABLE_LAMPS } from "../src/lib/goal.ts";
 import { difficultyOf, groupByMeter, jointProbability, lampChanceFor, lampProbability, meterFor, meterOf, meterRange, recommend, recommendUc, sameAs } from "../src/lib/recommend.ts";
-import { fitSkills, radarZScores, relativeSkills, skillEffect } from "../src/lib/skills.ts";
+import { fitSkills, radarZScores, relativeSkills, skillEffect, skillStrength } from "../src/lib/skills.ts";
 import type { ChartEntry, Lamp, PbsBody } from "../src/lib/types.ts";
 import { summarizeVolforce } from "../src/lib/volforce.ts";
 
@@ -95,6 +95,9 @@ describe("skills", () => {
     expect(rel.reduce((s, v) => s + v, 0)).toBeCloseTo(0);
     expect(rel[5]).toBeCloseTo(0.2);
     expect(rel[2]).toBeCloseTo(-0.2);
+  });
+  it("põe as skills numa escala de 0 a 100, com o esperado em 50", () => {
+    expect([0, 0.08, -0.08, 0.16, 5, -5].map(skillStrength)).toEqual([50, 60, 40, 70, 100, 0]);
   });
   it("não calcula skills com menos de 100 PBs", () => {
     expect(fitSkills(Array.from({ length: 99 }, () => ({ z: [0, 0, 0, 0, 0, 0], r: 0 })))).toBeNull();
