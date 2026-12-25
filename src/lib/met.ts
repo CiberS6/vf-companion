@@ -21,22 +21,28 @@ const isResult = (r: unknown): r is Target =>
   !!r && Number.isFinite((r as Target).score) && LAMPS.includes((r as Target).lamp);
 export const reaches = (pb: Target, target: Target) =>
   pb.score >= target.score && LAMPS.indexOf(pb.lamp) >= LAMPS.indexOf(target.lamp);
-const keyOf = (m: Met) => `${m.chartID}|${m.target.score}|${m.target.lamp}`;
+export const metKey = (m: Met) => `${m.chartID}|${m.target.score}|${m.target.lamp}`;
 
 export function cleanMet(raw: unknown): Met[] {
   return Array.isArray(raw) ? raw.filter((m): m is Met => typeof m?.chartID === "string" && isResult(m.target) && isResult(m)
     && Number.isFinite((m as Met).at) && ((m as Met).gain === null || Number.isFinite((m as Met).gain))) : [];
 }
 
+/** Os que ainda não se conheciam, para avisar no jogo. */
+export const unseenMet = (found: Met[], known: Met[]): Met[] => {
+  const seen = new Set(known.map(metKey));
+  return found.filter((m) => !seen.has(metKey(m)));
+};
+
 /** Junta as listas de dois aparelhos, da mais recente para a mais antiga. Devolve `a` se `b` não trouxer nada de novo. */
 export function mergeMet(a: Met[], b: Met[]): Met[] {
   const all = new Map<string, Met>();
   for (const m of [...a, ...b]) {
-    const old = all.get(keyOf(m));
+    const old = all.get(metKey(m));
     // O mesmo objetivo visto por dois aparelhos: fica o que sabe o ganho e, a seguir, o que o viu primeiro.
-    if (!old || (old.gain === null) > (m.gain === null) || ((old.gain === null) === (m.gain === null) && m.at < old.at)) all.set(keyOf(m), m);
+    if (!old || (old.gain === null) > (m.gain === null) || ((old.gain === null) === (m.gain === null) && m.at < old.at)) all.set(metKey(m), m);
   }
-  const next = [...all.values()].sort((x, y) => y.at - x.at || (keyOf(x) < keyOf(y) ? -1 : 1)).slice(0, MET_MAX);
+  const next = [...all.values()].sort((x, y) => y.at - x.at || (metKey(x) < metKey(y) ? -1 : 1)).slice(0, MET_MAX);
   return next.length === a.length && next.every((m, i) => m === a[i]) ? a : next;
 }
 

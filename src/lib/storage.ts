@@ -1,4 +1,5 @@
 import type { LastPlay } from "./lastPlay.ts";
+import type { PlayedSession } from "./plays.ts";
 import { HISTORY_DAYS, VISIT_PLAYERS } from "../config.ts";
 import { cleanBlocks, cleanNames, DEFAULT_BLOCKS, isSession } from "./session.ts";
 import type { Block, PhaseNames, SessionItem } from "./session.ts";
@@ -12,8 +13,8 @@ import { cleanSaved, mergeSaved } from "./savedSessions.ts";
 import type { SavedSession } from "./savedSessions.ts";
 import { cleanChoice } from "./random.ts";
 import type { RandomChoice } from "./random.ts";
-import { isImportSetup } from "./importer.ts";
-import type { ImportSetup } from "./importer.ts";
+import { cleanImportSetup, isImportQueue } from "./importer.ts";
+import type { ImportQueue, ImportSetup } from "./importer.ts";
 import { cleanNotes, isPart, marksOf } from "./notes.ts";
 import type { Notes, PartNote } from "./notes.ts";
 import type { Part } from "./chartParts.ts";
@@ -28,6 +29,9 @@ function read(key: string): unknown {
 }
 function write(key: string, value: unknown): void {
   try { localStorage.setItem(PREFIX + key, JSON.stringify(value)); } catch { /* sem espaço ou modo privado */ }
+}
+function remove(key: string): void {
+  try { localStorage.removeItem(PREFIX + key); } catch { /* modo privado */ }
 }
 const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filter((x) => typeof x === "string") : []);
 
@@ -128,12 +132,32 @@ export function readSession(userId: number): SessionItem[] | null {
 /** Quando o jogador mudou a lista pela última vez, para saber qual aparelho tem a mais recente. 0 = nunca. */
 export const readSessionAt = (userId: number): number => { const at = read(`session-at:${userId}`); return Number.isFinite(at) ? at as number : 0; };
 export const writeSessionAt = (userId: number, at: number) => write(`session-at:${userId}`, at);
-/** Chave do Kamaitachi para importar scores. É secreta: não entra na cópia dos dados nem segue para o plugin. */
-export const readImportSetup = (): ImportSetup | null => { const saved = read("import"); const raw = saved && { onStart: true, ...saved }; return isImportSetup(raw) ? raw : null; };
-/** Hora de abertura do jogo para a qual já se importou, para o fazer uma só vez. */
-export const readImportedStart = (): number => Number(read("import-start")) || 0;
-export const writeImportedStart = (started: number) => write("import-start", started);
-export const writeImportSetup = (setup: ImportSetup | null) => write("import", setup);
+/**
+ * Chaves do Kamaitachi para importar scores, uma por jogador. São secretas: não entram na cópia dos dados nem seguem
+ * para o plugin. Até à 0.12.3 havia uma só, que passa para aqui na primeira leitura.
+ */
+export function readImportSetup(userId: number): ImportSetup | null {
+  const old = cleanImportSetup(read("import"));
+  if (old) {
+    if (!record("imports")[old.userId]) writeImportSetup(old.userId, old);
+    if (record("imports")[old.userId]) for (const key of ["import", "import-start", "import-queue"]) remove(key);
+  }
+  const setup = cleanImportSetup(record("imports")[userId]);
+  return setup?.userId === userId ? setup : null;
+}
+export function writeImportSetup(userId: number, setup: ImportSetup | null): void {
+  const { [userId]: _, ...others } = record("imports");
+  write("imports", setup ? { ...others, [userId]: setup } : others);
+}
+/** O que falta importar deste jogador. Partilhado por todos os separadores. */
+export const readImportQueue = (userId: number): ImportQueue | null => { const raw = read(`import-queue:${userId}`); return isImportQueue(raw) && raw.userId === userId ? raw : null; };
+export const writeImportQueue = (queue: ImportQueue) => write(`import-queue:${queue.userId}`, queue);
+/** Avisa quando outro separador muda uma chave, as opções ou a fila. Devolve a função que deixa de avisar. */
+export function onImportChange(run: () => void): () => void {
+  const heard = (e: StorageEvent) => { if (e.key === null || e.key.startsWith(`${PREFIX}import`)) run(); };
+  addEventListener("storage", heard);
+  return () => removeEventListener("storage", heard);
+}
 
 /** Chave que o plugin do jogo dá a este aparelho em troca do código. */
 export const companionToken = {
@@ -204,7 +228,10 @@ export interface SavedTries {
   at: number;
   sessions: { id: string; ended: number; tries: SessionTry[] }[];
   last?: LastPlay | null;
+  recap?: SavedRecap | null;
 }
+/** A sessão mais recente, já com o VF que cada play deu, e quando acabou. */
+export interface SavedRecap { ended: number; session: PlayedSession }
 export function readTries(userId: number): SavedTries | null {
   const raw = read(`tries:2:${userId}`) as SavedTries | null;
   const ok = Number.isFinite(raw?.at) && Array.isArray(raw?.sessions) && raw.sessions.every((s) =>
@@ -212,6 +239,13 @@ export function readTries(userId: number): SavedTries | null {
   return ok ? raw : null;
 }
 export const writeTries = (userId: number, tries: SavedTries) => write(`tries:2:${userId}`, tries);
+
+/** O resumo de sessão que o jogador já fechou. */
+export const readRecapSeen = (userId: number): string => String(read(`recap-seen:${userId}`) ?? "");
+export const writeRecapSeen = (userId: number, seen: string) => write(`recap-seen:${userId}`, seen);
+/** Mapas novos que o jogador já deu como vistos. */
+export const readChartsSeen = (): string[] => strings(read("charts-seen"));
+export const writeChartsSeen = (ids: string[]) => write("charts-seen", ids);
 
 /** Partes marcadas pelo jogador em cada chart. São do aparelho, como os favoritos. */
 const allParts = () => record("chart-parts");

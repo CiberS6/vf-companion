@@ -16,14 +16,14 @@ Want to change the code? See [Run the source code](#run-the-source-code).
 
 ## What it does
 
-- **Today**: how far the next rank is, your list, three charts to play, what changed since your last visit and the goals you saved or achieved
+- **Today**: the recap of your last session, how far the next rank is, your list, three charts to play, what changed since your last visit, new charts you haven't played and the goals you saved or achieved
 - **Recommendations** with a target score and clear, the volforce gain, your estimated chance and a personal difficulty from 1.0 to 10.0, and why each chart was picked
 - **Session**: a list for today, from warm-up to push. Choose the parts, their order, levels and goals, then save lists and reload them later
 - **Search** every chart by date, version, level or title, with a goal calculator for each one
 - **Random chart** from all charts, your recommendations, or the levels and difficulties you pick
 - **Skills**: a radar like the game's, and one relative to your own level
 - **History**, next rank, progress per level, player comparison and a shareable best 50 image
-- **Import scores from CG** (optional): asks Kamaitachi to fetch your new scores, with a button or by itself after each song and when the game starts, if the plugin is connected. It needs a Kamaitachi key that you create
+- **Import scores from CG** (optional): asks Kamaitachi to fetch your new scores, with a button or, if the plugin is connected, by itself after each song or when the game closes. It shows the records and volforce they brought. It needs a Kamaitachi key that you create
 - **Chart viewer** where you can mark the parts you want to practise
 - English, Portuguese, Spanish, Japanese, Korean and Simplified Chinese
 

@@ -7,6 +7,8 @@ A plugin for [spice2x](https://github.com/spice2x/spice2x.github.io) that shows 
 - **Random**: draws a chart from the levels and difficulties you pick
 - **Settings**: updates, the connection code, phone access, opacity, and what opens with the game
 
+When a goal you saved is achieved, a small notice shows up in song select, even with the window hidden. It never appears during a song, and you can turn it off with **Tell me when I achieve a goal** in **Settings**. It needs the app open and your scores on Kamaitachi.
+
 Goals, favourites, saved sessions and the current chart stay in sync between the game, your PC and your phone.
 
 ## Before you start
@@ -40,9 +42,11 @@ To skip the first step from then on, turn on **Open the app in the browser when 
 
 ### Import scores by itself
 
-In the app, open **Import scores from CG** under your profile and follow the steps. Once an import made with the button has worked, the app can also import after each song and when the game starts. You can turn each one on or off.
+In the app, open **Import scores from CG** under your profile and follow the steps. The first import runs as soon as you save the key. After that, **Import options** lets you choose when the app imports by itself: **After each song**, **When the game closes** (one import with all your songs) or **Never**.
 
-The page has to stay open, but it can be behind the game. When new scores arrive, the record in the **Current map** tab changes too, and **Last play** shows the score, the difference to your record and the volforce it gave. It appears a few minutes after the song, not on the result screen: the score comes from Kamaitachi, never from the game. The app asks for one import at most every two and a half minutes, well below Kamaitachi's limit of 5 per minute.
+The page has to stay open, but it can be behind the game. If it was closed when you closed the game, it imports the next time you open it with the game. The **Current map** tab shows the next import and the last result. Once the game is closed and everything is imported, the page opens the recap of your session. When new scores arrive, the record in the **Current map** tab changes too, and **Last play** shows the score, the difference to your record and the volforce it gave. It appears a few minutes after the song, not on the result screen: the score comes from Kamaitachi, never from the game. The app asks for one import at most every two and a half minutes, well below Kamaitachi's limit of 5 per minute.
+
+If a score is not on CG yet, or Kamaitachi fails for a moment, the app tries again by itself up to two times, three minutes apart. Songs waiting to be imported are remembered if you close or reload the page.
 
 Use this address, not the [online site](https://cibers6.github.io/vf-companion/), when you want to control the game. The online site cannot connect to the plugin, and what you save there does not appear in the game.
 

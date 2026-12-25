@@ -1,40 +1,47 @@
 import { useContext, useMemo, useState } from "react";
+import { RECAP_WAIT_MS } from "../config.ts";
 import type { ReactNode } from "react";
 import { useI18n } from "../i18n/index.tsx";
 import { formatScore, formatVf, LAMP_SHORT } from "../lib/format.ts";
 import { evaluateGoal } from "../lib/goal.ts";
 import type { Target } from "../lib/goals.ts";
-import { reaches } from "../lib/met.ts";
+import { metKey, reaches } from "../lib/met.ts";
 import { nextMilestones, planMilestone } from "../lib/milestone.ts";
 import type { ChartIndex } from "../lib/model.ts";
 import type { Player } from "../lib/player.ts";
-import { readSession } from "../lib/storage.ts";
-import { pickToday } from "../lib/today.ts";
+import { readChartsSeen, readRecapSeen, readSession, writeChartsSeen, writeRecapSeen } from "../lib/storage.ts";
+import type { SavedRecap } from "../lib/storage.ts";
+import { pickToday, recentCharts } from "../lib/today.ts";
 import { changesSince } from "../lib/visits.ts";
 import type { Snapshot } from "../lib/visits.ts";
 import { ChartButton } from "./ChartDialog.tsx";
 import { GoalsContext } from "./goals.tsx";
 import { MarksContext } from "./marks.tsx";
+import { SessionRecap } from "./SessionRecap.tsx";
 import { WhyChart } from "./WhyChart.tsx";
 import { ChartName, ChartsById, Notice, Odds } from "./ui.tsx";
 
 const PAGE = 5;
 /** Mapas mostrados em "o que mudou"; os outros estão no Histórico. */
 const CHANGES = 3;
-type Go = (tab: "recs" | "session" | "goal" | "history") => void;
+/** Mapas novos mostrados; os outros estão na Pesquisa. */
+const NEW = 3;
+type Go = (tab: "calc" | "recs" | "session" | "goal" | "history") => void;
 
 const result = ({ score, lamp }: Target) => `${formatScore(score)} ${LAMP_SHORT[lamp]}`;
 
-export function Today({ player, index, last, onGo }: { player: Player; index: ChartIndex; last: Snapshot | null; onGo: Go }) {
+export function Today({ player, index, last, recap, onGo }: { player: Player; index: ChartIndex; last: Snapshot | null; recap: SavedRecap | null; onGo: Go }) {
   const { t } = useI18n();
   return (
     <section aria-labelledby="today-title">
       <h2 id="today-title">{t.today.title}</h2>
+      {recap && <LastSession player={player} recap={recap} />}
       <div className="today">
         <NextRank player={player} onGo={onGo} />
         <SessionNow player={player} onGo={onGo} />
         <Picks player={player} index={index} onGo={onGo} />
         <Changes player={player} last={last} onGo={onGo} />
+        <NewCharts player={player} index={index} onGo={onGo} />
       </div>
       <MyGoals player={player} index={index} />
     </section>
@@ -62,6 +69,67 @@ function Path({ from, to }: { from: Target | null; to: Target }) {
       <span className="arrow" aria-label={t.common.to}>→</span>
       <span className="need">{result(to)}</span>
     </p>
+  );
+}
+
+/** O resumo da última sessão, até o jogador o fechar. Se ela continuar, volta a aparecer. */
+function LastSession({ player, recap: { ended, session } }: { player: Player; recap: SavedRecap }) {
+  const { t, dates } = useI18n();
+  const { met } = useContext(GoalsContext);
+  const userId = player.data.user.id;
+  const [seen, setSeen] = useState(() => readRecapSeen(userId));
+  const key = `${session.id}|${ended}`;
+  if (seen === key || !session.plays.length || Date.now() - ended > RECAP_WAIT_MS) return null;
+  const played = new Set(session.plays.map((p) => p.chartID));
+  const goals = met.filter((m) => m.at >= session.startedAt && played.has(m.chartID));
+  return (
+    <div className="card last-session" id="last-session">
+      <div className="last-session-head">
+        <div><h3>{t.recap.heading}</h3><p className="hint">{dates.dateTime(session.startedAt)}</p></div>
+        <button type="button" className="ghost" onClick={() => { writeRecapSeen(userId, key); setSeen(key); }}>{t.common.close}</button>
+      </div>
+      {goals.length > 0 && (
+        <>
+          <h4>{t.today.goalsMet}</h4>
+          <ul className="rows">
+            {goals.map((m) => <Row key={metKey(m)} chartID={m.chartID} path={<p className="path"><span className="need">✓ {result(m.target)}</span></p>} side={m.gain ? <b>+{formatVf(m.gain)}</b> : null} />)}
+          </ul>
+        </>
+      )}
+      <SessionRecap session={session} player={player} />
+    </div>
+  );
+}
+
+/** Músicas que saíram há pouco e que o jogador ainda não jogou, até ele as dar como vistas. */
+function NewCharts({ player, index, onGo }: { player: Player; index: ChartIndex; onGo: Go }) {
+  const { t } = useI18n();
+  const { hidden } = useContext(MarksContext);
+  const [seen, setSeen] = useState(readChartsSeen);
+  const recent = useMemo(() => recentCharts(index.charts, Date.now()), [index]);
+  const { fresh, picks } = useMemo(() => {
+    const skip = new Set([...seen, ...hidden, ...player.summary.rated.map((r) => r.pb.chartID)]);
+    const fresh = recent.filter((c) => !skip.has(c.chartID));
+    const ids = new Set(fresh.map((c) => c.chartID));
+    return { fresh, picks: player.recommendations.filter((r) => ids.has(r.chart.chartID)) };
+  }, [recent, seen, hidden, player]);
+  if (!fresh.length) return null;
+  return (
+    <div className="card wide">
+      <h3>{t.today.newCharts}</h3>
+      <p className="big-line">{t.today.newCount(fresh.length, new Set(fresh.map((c) => c.gameID)).size)}</p>
+      <p className="hint">{picks.length ? t.today.newGain(picks.length) : t.today.newNone}</p>
+      <ul className="rows">
+        {picks.slice(0, NEW).map((r) => (
+          <Row key={r.chart.chartID} chartID={r.chart.chartID} meter={r.meter} path={<Path from={null} to={r.target} />}
+            side={<><b>+{formatVf(r.gain)}</b><Odds probability={r.probability} /></>} />
+        ))}
+      </ul>
+      <p className="row-actions">
+        <button type="button" className="link" onClick={() => onGo("calc")}>{t.today.seeSearch}</button>
+        <button type="button" className="link" onClick={() => { const ids = recent.map((c) => c.chartID); writeChartsSeen(ids); setSeen(ids); }}>{t.today.markSeen}</button>
+      </p>
+    </div>
   );
 }
 

@@ -15,6 +15,8 @@ struct Options {
     bool updates = true;
     /** Abrir a app no browser do Windows com o jogo. */
     bool app = false;
+    /** Avisar de um objetivo cumprido, na escolha de músicas, mesmo com a janela escondida. */
+    bool notices = true;
 };
 const std::filesystem::path& folder();
 Options load();

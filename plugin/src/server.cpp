@@ -74,6 +74,13 @@ std::atomic_bool app_here = false;
 bool open_app = false;
 /** Hora a que o jogo abriu, em milissegundos: a app importa os scores uma vez por cada. */
 long long started_at = 0;
+/** Objetivos cumpridos por avisar, e os que já se receberam: dois separadores ou aparelhos dizem o mesmo. */
+std::vector<Notice> notices;
+std::set<std::string> noticed;
+constexpr size_t MAX_NOTICES = 5, MAX_NOTICED = 500;
+/** O que a app diz da importação de scores, e até quando vale. */
+std::string status_text;
+std::chrono::steady_clock::time_point status_until{};
 int port_number = 0;
 /** Nunca é destruída: se o jogo fechar sem avisar o plugin, uma std::thread por juntar fechava o programa com erro. */
 std::thread& listener = *new std::thread;
@@ -383,17 +390,46 @@ Reply updates(const Request& r) {
     return {200, "text/plain", "ok"};
 }
 
+/** "<segundos>\n<texto>": sem mais notícias da app, deixa de se mostrar ao fim desse tempo. */
+Reply put_status(const Request& r) {
+    const auto cut = r.body.find('\n');
+    if (cut == std::string::npos || r.body.size() > 500) return {400, "text/plain", "bad status"};
+    const long seconds = std::clamp(std::strtol(r.body.c_str(), nullptr, 10), 0L, 24L * 3600);
+    std::lock_guard hold(lock);
+    status_text = r.body.substr(cut + 1);
+    status_until = std::chrono::steady_clock::now() + std::chrono::seconds(seconds);
+    return {200, "text/plain", "ok"};
+}
+
+/** Uma linha por campo: id, música, dificuldade, objetivo e ganho. */
+Reply put_notice(const Request& r) {
+    if (r.body.size() > 1000) return {413, "text/plain", "too big"};
+    std::vector<std::string> line;
+    for (size_t at = 0; at <= r.body.size();) {
+        const auto end = std::min(r.body.find('\n', at), r.body.size());
+        line.push_back(r.body.substr(at, end - at));
+        at = end + 1;
+    }
+    if (line.size() != 5 || line[0].empty() || line[1].empty()) return {400, "text/plain", "bad notice"};
+    std::lock_guard hold(lock);
+    if (noticed.size() >= MAX_NOTICED) noticed.clear();
+    if (noticed.insert(line[0]).second && notices.size() < MAX_NOTICES) notices.push_back({line[1], line[2], line[3], line[4]});
+    return {200, "text/plain", "ok"};
+}
+
 Reply answer(const Request& r) {
     if (!good_host(r.host)) return {403, "text/plain", "bad host"};
     if (r.path == "/companion/info" && r.method == "GET") return {200, "application/json", "{\"name\":\"vfcompanion\",\"version\":\"" VF_VERSION "\"}"};
     if (r.path == "/companion/pair" && r.method == "POST") return pair(r.body);
     const bool get = r.method == "GET", put = r.method == "PUT";
-    if (((r.path == "/companion/session" || r.path == "/companion/goals" || r.path == "/companion/notes" || r.path == "/companion/update") && (get || put)) || ((r.path == "/companion/now" || r.path == "/companion/plays") && get) || ((r.path == "/companion/charts" || r.path == "/companion/pick") && put)) {
+    if (((r.path == "/companion/session" || r.path == "/companion/goals" || r.path == "/companion/notes" || r.path == "/companion/update") && (get || put)) || ((r.path == "/companion/now" || r.path == "/companion/plays") && get) || ((r.path == "/companion/charts" || r.path == "/companion/pick" || r.path == "/companion/status" || r.path == "/companion/notice") && put)) {
         { std::lock_guard hold(lock); if (!same(r.token, token)) return {401, "text/plain", "pair first"}; }
         if (r.host.starts_with("localhost") || r.host.starts_with("127.")) app_here = true;
         if (r.path == "/companion/notes") return notes_of(r);
         if (r.path == "/companion/update") return updates(r);
         if (r.path == "/companion/plays") return plays_of();
+        if (r.path == "/companion/status") return put_status(r);
+        if (r.path == "/companion/notice") return put_notice(r);
         return r.path == "/companion/session" ? session(r) : r.path == "/companion/goals" ? goals_of(r) : r.path == "/companion/now" ? now(r) : r.path == "/companion/pick" ? put_pick(r) : put_charts(r);
     }
     if (r.path.starts_with("/companion")) return {404, "text/plain", "not found"};
@@ -649,6 +685,16 @@ void set_pick(int state, int game_id) {
 std::shared_ptr<const book::Book> charts() {
     std::lock_guard hold(lock);
     return chart_book;
+}
+
+std::vector<Notice> take_notices() {
+    std::lock_guard hold(lock);
+    return std::exchange(notices, {});
+}
+
+std::string import_status() {
+    std::lock_guard hold(lock);
+    return std::chrono::steady_clock::now() < status_until ? status_text : "";
 }
 
 std::shared_ptr<const book::Last> last_play() {

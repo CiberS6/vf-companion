@@ -437,9 +437,20 @@ void current_map() {
     }
 }
 
+/** Como vai a importação de scores, que é a app que faz. */
+void import_status() {
+    const auto text = server::import_status();
+    if (text.empty()) return;
+    ImGui::Spacing();
+    ImGui::Separator();
+    ImGui::TextColored(SOFT, "Score import");
+    ImGui::TextWrapped("%s", text.c_str());
+}
+
 void current() {
     current_map();
     last_play();
+    import_status();
 }
 
 void go(int row) {
@@ -614,6 +625,7 @@ void connection() {
     if (ImGui::IsItemDeactivatedAfterEdit()) config::save(options);
     if (ImGui::Checkbox("Show this window when the game starts", &options.open)) config::save(options);
     if (ImGui::Checkbox("Open the app in the browser when the game starts", &options.app)) config::save(options);
+    if (ImGui::Checkbox("Tell me when I achieve a goal", &options.notices)) config::save(options);
     updates();
     ImGui::TextColored(SOFT, "%s, plugin %s. Home: show / hide", game, VF_VERSION);
 }
@@ -665,6 +677,46 @@ void window(const SPICE_SDK_D3D9_FRAME& frame) {
     ImGui::End();
 }
 
+/** Objetivos cumpridos no ecrã, e quanto tempo falta a cada grupo. */
+std::vector<server::Notice> told;
+float tell_left = 0;
+constexpr float TELL_SECONDS = 10;
+
+/** Só na escolha de músicas, para nunca tapar uma música. O tempo pára enquanto se joga. */
+bool telling(float elapsed) {
+    if (told.empty() && choosing) {
+        told = server::take_notices();
+        tell_left = TELL_SECONDS;
+        if (!options.notices) told.clear();
+    }
+    if (told.empty() || !choosing) return false;
+    tell_left -= elapsed;
+    if (tell_left <= 0) told.clear();
+    return !told.empty();
+}
+
+/** Em cima, à direita: a janela abre à esquerda. Não recebe o rato. */
+void notice(const SPICE_SDK_D3D9_FRAME& frame) {
+    const float width = static_cast<float>(frame.width);
+    ImGui::SetNextWindowPos(ImVec2(width * 0.98f, frame.height * 0.02f), ImGuiCond_Always, ImVec2(1, 0));
+    ImGui::SetNextWindowBgAlpha(0.95f);
+    if (ImGui::Begin("###notice", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoNav
+        | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_AlwaysAutoResize)) {
+        ImGui::PushTextWrapPos(width * 0.42f);
+        ImGui::TextColored(LIME, told.size() == 1 ? "Goal achieved!" : "Goals achieved!");
+        for (const auto& n : told) {
+            ImGui::Spacing();
+            ImGui::TextWrapped("%s", n.title.c_str());
+            ImGui::TextColored(SOFT, "%s", n.label.c_str());
+            ImGui::SameLine();
+            ImGui::TextUnformatted(n.result.c_str());
+            if (!n.gain.empty()) { ImGui::SameLine(); ImGui::TextColored(LIME, "%s", n.gain.c_str()); }
+        }
+        ImGui::PopTextWrapPos();
+    }
+    ImGui::End();
+}
+
 void draw(const SPICE_SDK_D3D9_FRAME& frame) {
     follow();
     const auto now = Clock::now();
@@ -675,16 +727,26 @@ void draw(const SPICE_SDK_D3D9_FRAME& frame) {
     const bool pressed = in_front(hwnd) && down(TOGGLE_KEY);
     if (pressed && !key_was_down) visible = !visible;
     key_was_down = pressed;
-    if (!visible || !backend) return;
+    if (!backend) return;
+    const bool tell = telling(elapsed);
+    if (!visible && !tell) return;
 
     auto& io = ImGui::GetIO();
     io.DisplaySize = ImVec2(static_cast<float>(frame.width), static_cast<float>(frame.height));
     io.DeltaTime = elapsed > 0 ? elapsed : 1.0f / 60;
     ImGui::GetStyle().FontScaleMain = 1.6f * frame.width / BASE_WIDTH;
-    mouse(hwnd, frame);
+    if (visible) mouse(hwnd, frame);
+    else {
+        // Só com o aviso no ecrã, o rato e a roda continuam a ser do jogo.
+        io.AddMousePosEvent(-FLT_MAX, -FLT_MAX);
+        io.AddMouseButtonEvent(0, false);
+        io.MouseDrawCursor = false;
+        over = false;
+    }
     ImGui_ImplDX9_NewFrame();
     ImGui::NewFrame();
-    window(frame);
+    if (visible) window(frame);
+    if (tell) notice(frame);
     ImGui::Render();
     ImGui_ImplDX9_RenderDrawData(ImGui::GetDrawData());
 }

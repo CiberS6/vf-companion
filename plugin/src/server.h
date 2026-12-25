@@ -50,6 +50,12 @@ std::shared_ptr<const book::Book> charts();
 std::shared_ptr<const book::Book> goals();
 /** A última play que chegou ao Kamaitachi; nunca é nula. */
 std::shared_ptr<const book::Last> last_play();
+/** Um objetivo cumprido, como a app o escreve. */
+struct Notice { std::string title, label, result, gain; };
+/** Os avisos ainda por mostrar; ficam entregues. */
+std::vector<Notice> take_notices();
+/** O que a app diz da importação de scores, já na língua do jogador; vazio se não houver nada para mostrar. */
+std::string import_status();
 /** VF do 50.º lugar do jogador, ou -1 se a app ainda não o enviou. */
 double floor_vf();
 /** Objetivo escolhido na janela do jogo. Score 0: volta ao sugerido. A app recebe-o quando estiver ligada. */

@@ -283,6 +283,10 @@ export const VISIT_GAP_MS = 6 * 60 * 60 * 1000;
 export const VISIT_PLAYERS = 2;
 /** Objetivos cumpridos guardados por jogador. */
 export const MET_MAX = 200;
+/** O resumo da última sessão fica à espera do jogador este tempo, se ele não o fechar antes. */
+export const RECAP_WAIT_MS = 7 * 24 * 3600_000;
+/** Uma música conta como nova durante estes dias, a contar da data em que saiu no jogo. */
+export const NEW_CHARTS_DAYS = 60;
 
 // --- Porquê este mapa ---
 
@@ -302,3 +306,13 @@ export const IMPORT_START_MS = 15_000;
 export const IMPORT_AFTER_PLAY_MS = 90_000;
 /** Descanso mínimo entre importações automáticas: cada uma lê os scores todos do jogador. */
 export const IMPORT_GAP_MS = 150_000;
+/** Se o score ainda não estava no CG, ou se houve uma falha passageira: quando e quantas vezes se repete sozinho. */
+export const IMPORT_RETRY_MS = 180_000;
+export const IMPORT_RETRIES = 2;
+/** Outro separador está a importar: volta-se a ver daqui a pouco. */
+export const IMPORT_LOCKED_MS = 30_000;
+/** De quanto em quanto tempo se vê se o jogo já fechou, quando há músicas à espera disso. */
+export const IMPORT_CLOSED_POLL_MS = 5_000;
+/** Mapas mostrados depois de uma importação, e quanto tempo o resultado fica na janela do jogo. */
+export const IMPORT_SHOWN = 5;
+export const IMPORT_RESULT_MS = 600_000;

@@ -1,6 +1,6 @@
 import { NEW_LAMP } from "../src/config.ts";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cachedTries, loadTries } from "../src/lib/api.ts";
+import { cachedRecap, cachedTries, loadTries } from "../src/lib/api.ts";
 import { fitCombos, fitFresh, fitNewLamps, fitReplays, sessionTries } from "../src/lib/calibration.ts";
 import { buildChartIndex, lnError, predict, predictCombo, scoreProbability } from "../src/lib/model.ts";
 import type { ComboLamp, PlayerModel, Sample } from "../src/lib/model.ts";
@@ -114,6 +114,8 @@ describe("ler as últimas sessões", () => {
     const tries = await loadTries(data(2000));
     expect(mock).toHaveBeenCalledTimes(12);
     expect(tries.map((x) => x.chartID)).toEqual(["N50", "N0", "N1", "N2", "N3", "N4", "N5", "N6"]);
+    // O resumo é sempre o da sessão mais recente.
+    expect(cachedRecap(7)).toMatchObject({ ended: 600, session: { id: "S50" } });
   });
   it("com um 429 para logo e fica com o que já sabia", async () => {
     const { events, mock, fail } = setup();

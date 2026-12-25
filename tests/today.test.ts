@@ -3,11 +3,11 @@ import { VISIT_GAP_MS } from "../src/config.ts";
 import { decodeGoals } from "../src/lib/companion.ts";
 import { cleanGoals } from "../src/lib/goals.ts";
 import type { Goals } from "../src/lib/goals.ts";
-import { cleanMet, findMet, mergeMet, withRecords } from "../src/lib/met.ts";
+import { cleanMet, findMet, mergeMet, unseenMet, withRecords } from "../src/lib/met.ts";
 import type { Met } from "../src/lib/met.ts";
 import type { Recommendation } from "../src/lib/recommend.ts";
-import { pickToday } from "../src/lib/today.ts";
-import type { Lamp } from "../src/lib/types.ts";
+import { pickToday, recentCharts } from "../src/lib/today.ts";
+import type { ChartEntry, Lamp } from "../src/lib/types.ts";
 import { addVisit, changesSince, takeSnapshot } from "../src/lib/visits.ts";
 import { chartVolforce, sumVolforce } from "../src/lib/volforce.ts";
 import type { RatedPb, VolforceSummary } from "../src/lib/volforce.ts";
@@ -101,5 +101,18 @@ describe("mapas para hoje", () => {
     expect(ids([])).toEqual(["e1", "m1", "h1"]);
     expect(ids(["m1"])).toEqual(["e1", "h2", "h1"]);
     expect(pickToday([], new Set())).toEqual([]);
+  });
+});
+
+describe("avisos", () => {
+  it("um objetivo cumprido só é novidade uma vez, mesmo com outra data", () => {
+    const m = (at: number, score = 9_800_000): Met => ({ chartID: "a", target: { score, lamp: "CLEAR" }, score, lamp: "CLEAR", at, gain: null });
+    expect(unseenMet([m(5)], [])).toHaveLength(1);
+    expect(unseenMet([m(5)], [m(9)])).toEqual([]);
+    expect(unseenMet([m(5, 9_900_000)], [m(9)])).toHaveLength(1);
+  });
+  it("mapas novos: só os dos últimos 60 dias, do mais recente para o mais antigo", () => {
+    const list = [["old", "2026-10-01"], ["b", "2026-11-12"], ["none", undefined], ["a", "2026-12-20"]].map(([chartID, date]) => ({ chartID, date }) as ChartEntry);
+    expect(recentCharts(list, Date.UTC(2026, 11, 25)).map((c) => c.chartID)).toEqual(["a", "b"]);
   });
 });

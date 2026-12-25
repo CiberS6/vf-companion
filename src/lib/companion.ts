@@ -176,6 +176,14 @@ export async function pushBook(body: string, token: Token): Promise<boolean> {
     return (await fetch(`${BASE}/charts`, { method: "PUT", headers: { "X-Companion-Token": token.get() }, body })).ok;
   } catch { return false; }
 }
+/** O que se passa com a importação, para a janela do jogo. Deixa de aparecer ao fim de `seconds`; um texto vazio apaga-o. */
+export async function pushStatus(text: string, seconds: number, token: Token): Promise<void> {
+  try { await fetch(`${BASE}/status`, { method: "PUT", headers: { "X-Companion-Token": token.get() }, body: `${Math.round(seconds)}\n${cell(text)}` }); } catch { /* o jogo fechou */ }
+}
+/** Um objetivo cumprido, para o jogo avisar na escolha de músicas. Com o mesmo `id`, só avisa uma vez. */
+export async function pushNotice(id: string, [title, label, result, gain]: [string, string, string, string], token: Token): Promise<void> {
+  try { await fetch(`${BASE}/notice`, { method: "PUT", headers: { "X-Companion-Token": token.get() }, body: [id, title, label, result, gain].map(cell).join("\n") }); } catch { /* o jogo fechou */ }
+}
 /** Objetivos escolhidos que o jogo tem. null se não respondeu. */
 export async function pullGoals(token: Token): Promise<{ rev: number; shared: SharedGoals | null; edits: GameEdit[] } | null> {
   try {

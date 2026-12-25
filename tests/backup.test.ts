@@ -35,6 +35,7 @@ describe("cópia dos dados", () => {
     fill();
     localStorage.setItem("vf:companion", '"chave"');
     localStorage.setItem("vf:import", '{"key":"chave"}');
+    localStorage.setItem("vf:imports", '{"7":{"key":"chave"}}');
     const text = JSON.stringify(makeBackup(100));
     expect(text).not.toContain("chave");
     newStore();

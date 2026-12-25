@@ -2,22 +2,23 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { I18nContext, i18nFor, LANG_NAMES, LANGS, readLang, writeLang } from "../i18n/index.tsx";
 import type { Lang } from "../i18n/index.tsx";
-import { cachedLastPlay, cachedTries, errorKind, loadPlayer, loadTries, PlayerError } from "../lib/api.ts";
+import { cachedLastPlay, cachedRecap, cachedTries, errorKind, loadPlayer, loadTries, PlayerError } from "../lib/api.ts";
 import type { ApiErrorKind } from "../lib/api.ts";
 import { latestList } from "../lib/chartList.ts";
-import { mayHaveCompanion } from "../lib/companion.ts";
+import { gameNow, mayHaveCompanion, pushNotice } from "../lib/companion.ts";
+import { formatScore, formatVf, LAMP_SHORT } from "../lib/format.ts";
 import { buildChartIndex } from "../lib/model.ts";
 import type { ChartIndex } from "../lib/model.ts";
 import { analyzePlayer } from "../lib/player.ts";
 import type { Player } from "../lib/player.ts";
 import { mergeGoals } from "../lib/goals.ts";
 import type { Goals, Target } from "../lib/goals.ts";
-import { findMet, mergeMet, withRecords } from "../lib/met.ts";
+import { findMet, mergeMet, metKey, unseenMet, withRecords } from "../lib/met.ts";
 import type { Met } from "../lib/met.ts";
 import { takeSnapshot } from "../lib/visits.ts";
 import type { Snapshot } from "../lib/visits.ts";
-import { readGoals, readMarks, readMet, recordVisit, recordVolforce, toggleMark, writeGoals, writeMarks, writeMet } from "../lib/storage.ts";
-import type { HistoryPoint, Marks } from "../lib/storage.ts";
+import { companionToken, readGoals, readMarks, readMet, recordVisit, recordVolforce, toggleMark, writeGoals, writeMarks, writeMet } from "../lib/storage.ts";
+import type { HistoryPoint, Marks, SavedRecap } from "../lib/storage.ts";
 import type { ChartEntry, ChartsFile } from "../lib/types.ts";
 import { ChartDialog, OpenChart } from "./ChartDialog.tsx";
 import { Rank } from "./Milestone.tsx";
@@ -41,7 +42,7 @@ import { InstallButton } from "./InstallButton.tsx";
 import { Today } from "./Today.tsx";
 import { Skills } from "./Skills.tsx";
 import { ChartsById, Notice } from "./ui.tsx";
-import { CHART_INDEX_SITE, JACKETS_URL } from "../config.ts";
+import { CHART_INDEX_SITE, JACKETS_URL, LAST_PLAY_MS } from "../config.ts";
 
 const LAST_NAME_KEY = "vf:last-name";
 const TABS = ["today", "recs", "session", "goal", "history", "skills", "b50", "compare", "calc"] as const;
@@ -74,6 +75,7 @@ export function App() {
   const [marks, setMarks] = useState<Marks>(readMarks);
   const [history, setHistory] = useState<HistoryPoint[]>([]);
   const [lastVisit, setLastVisit] = useState<Snapshot | null>(null);
+  const [recap, setRecap] = useState<SavedRecap | null>(null);
   const request = useRef(0);
   const playerKey = player && `${player.data.user.id}|${player.data.fetchedAt}`;
   const [historyKey, setHistoryKey] = useState<string | null>(null);
@@ -95,7 +97,7 @@ export function App() {
   }, []);
   useEffect(() => { void loadCharts(); }, [loadCharts]);
 
-  const load = useCallback(async (wanted: string, charts: ChartIndex, options: { force?: boolean; push?: boolean } = {}) => {
+  const load = useCallback(async (wanted: string, charts: ChartIndex, options: { force?: boolean; push?: boolean; quiet?: boolean } = {}) => {
     const id = ++request.current;
     setBusy(true);
     setError(null);
@@ -106,16 +108,18 @@ export function App() {
       const knownLast = cachedLastPlay(data.user.id);
       const loaded = analyzePlayer(data, charts, known, knownLast);
       setPlayer(loaded);
+      setRecap(cachedRecap(data.user.id));
       setHistory(recordVolforce(data.user.id, { at: data.fetchedAt, total: loaded.summary.total }));
       setLastVisit(recordVisit(data.user.id, takeSnapshot(loaded.summary, data.fetchedAt)));
       // Ao atualizar em segundo plano, não apaga o nome que se esteja a escrever.
-      if (!options.force) { setName(data.user.username); setTab("today"); }
+      if (!options.force && !options.quiet) { setName(data.user.username); setTab("today"); }
       store.set(data.user.username);
       const url = `?user=${encodeURIComponent(data.user.username)}`;
       if (options.push && location.search !== url) window.history.pushState(null, "", url);
       // Em segundo plano: a página já se usa, e as hipóteses dos mapas novos acertam-se quando chegar.
       void loadTries(data).then((tries) => {
         const last = cachedLastPlay(data.user.id);
+        if (id === request.current) setRecap(cachedRecap(data.user.id));
         // Uma play pior do que as outras da sessão não muda as contas, mas é a última na mesma.
         if (id === request.current && (last?.scoreID !== knownLast?.scoreID || JSON.stringify(tries) !== JSON.stringify(known))) setPlayer(analyzePlayer(data, charts, tries, last));
       });
@@ -123,7 +127,7 @@ export function App() {
       if (id !== request.current) return;
       if (!(e instanceof PlayerError)) console.error(e);
       // Um link que falha não pode deixar no ecrã o jogador anterior.
-      if (!options.push && !options.force) { setPlayer(null); setTab("calc"); }
+      if (!options.push && !options.force && !options.quiet) { setPlayer(null); setTab("calc"); }
       scrollTo({ top: 0 });
       setError({ kind: errorKind(e), name: wanted });
     } finally {
@@ -165,20 +169,45 @@ export function App() {
     const next = { ...c, goals: mergeGoals(c.goals, goals), met: mergeMet(c.met, met) };
     return next.goals === c.goals && next.met === c.met ? c : next;
   }), []);
+  // Com scores novos, a ligação ao jogo recomeça: os avisos esperam por ela.
+  const notices = useRef(new Map<string, [string, string, string, string]>());
+  const tellGame = useCallback(() => {
+    if (!gameNow.get()) return;
+    for (const [id, text] of notices.current) void pushNotice(id, text, companionToken);
+    notices.current.clear();
+  }, []);
   // Scores novos ou objetivos novos: vê quais já estão cumpridos e guarda o recorde de partida dos outros.
   useEffect(() => {
     if (!player || chosen.userId !== player.data.user.id) return;
-    addGoals(withRecords(chosen.goals, player.summary), findMet(chosen.goals, player.summary, player.data.fetchedAt));
-  }, [player, chosen, addGoals]);
+    const found = findMet(chosen.goals, player.summary, player.data.fetchedAt);
+    addGoals(withRecords(chosen.goals, player.summary), found);
+    for (const m of unseenMet(found, chosen.met)) {
+      const chart = chartsById.get(m.chartID);
+      if (!chart || Date.now() - m.at > LAST_PLAY_MS) continue;
+      notices.current.set(metKey(m), [chart.title, `${chart.difficulty} ${chart.levelNum}`, `${formatScore(m.target.score)} ${LAMP_SHORT[m.target.lamp]}`, m.gain ? `+${formatVf(m.gain)} VF` : ""]);
+    }
+    tellGame();
+  }, [player, chosen, addGoals, chartsById, tellGame]);
+  useEffect(() => gameNow.subscribe(tellGame), [tellGame]);
   const goalsValue = useMemo(() => ({
     goals: chosen.goals,
     met: chosen.met,
     choose: (chartID: string, target: Target | null) => addGoals({ [chartID]: { target, at: Math.max(Date.now(), (chosen.goals[chartID]?.at ?? 0) + 1) } }),
   }), [chosen, addGoals]);
-  const reload = useCallback(async () => {
-    if (player && index && !busy) await load(player.data.user.username, index, { force: true });
+  const reload = useCallback(async (cached = false) => {
+    if (player && index && !busy) await load(player.data.user.username, index, { force: !cached, quiet: true });
   }, [player, index, busy, load]);
-  const importer = useImport(userId, reload);
+  const importer = useImport(player, reload, i18n);
+  // Ao fechar o jogo, com tudo importado, abre o resumo da sessão. Uma vez por cada vez que o jogo abriu.
+  const shownFor = useRef(0);
+  const { over } = importer;
+  useEffect(() => {
+    if (!over || shownFor.current === over || !recap || recap.ended < over) return;
+    shownFor.current = over;
+    setTab("today");
+    const timer = setTimeout(() => document.getElementById("last-session")?.scrollIntoView({ block: "start" }), 300);
+    return () => clearTimeout(timer);
+  }, [over, recap]);
   // Os mapas escondidos saem de todas as sugestões, mas continuam no B50 e na pesquisa.
   const visible = useMemo(() => player && {
     ...player,
@@ -223,7 +252,7 @@ export function App() {
         )}
         {index && (
           <>
-            {player && <ImportScores key={player.data.user.id} user={player.data.user} link={importer} />}
+            {player && <ImportScores key={player.data.user.id} player={player} link={importer} />}
             <GameUpdate />
             {player && <NowPlaying player={player} index={index} background={importer.background} onGoals={addGoals} onMarks={setMarks} />}
             <PickToast />
@@ -234,7 +263,7 @@ export function App() {
                 ))}
               </nav>
             )}
-            {visible && tab === "today" && <Today key={visible.data.user.id} player={visible} index={index} last={lastVisit} onGo={setTab} />}
+            {visible && tab === "today" && <Today key={visible.data.user.id} player={visible} index={index} last={lastVisit} recap={recap} onGo={setTab} />}
             {/* As recomendações ficam montadas, para não perder filtros nem objetivos abertos. */}
             {visible && <div hidden={tab !== "recs"}><Recommendations key={visible.data.user.id} player={visible} index={index} /></div>}
             {visible && tab === "session" && <Session key={visible.data.user.id} player={visible} index={index} importing={!!importer.setup} onRefresh={async () => { if (!importer.setup || !(await importer.run(true))) await reload(); }} />}
