@@ -45,7 +45,7 @@ import { ChartsById, Notice } from "./ui.tsx";
 import { CHART_INDEX_SITE, JACKETS_URL, LAST_PLAY_MS } from "../config.ts";
 
 const LAST_NAME_KEY = "vf:last-name";
-const TABS = ["today", "recs", "session", "goal", "history", "skills", "b50", "compare", "calc"] as const;
+const TABS = ["today", "recs", "session", "skills", "calc", "goal", "b50", "history", "compare"] as const;
 type Tab = (typeof TABS)[number];
 
 const store = {
