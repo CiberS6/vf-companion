@@ -11,7 +11,7 @@ export const pt = {
   },
   app: {
     chartSite: "site de charts",
-    title: "VF Companion", name: "Nome no Kamaitachi", view: "Ver", reading: "A ler…", language: "Idioma",
+    title: import.meta.env.VITE_APP_NAME, name: "Nome no Kamaitachi", view: "Ver", reading: "A ler…", language: "Idioma", theme: "Tema",
     chartsFailed: "Não consegui carregar a lista de mapas.", loadingCharts: "A carregar os mapas…", sections: "Secções",
     introTitle: "Descobre onde está o teu próximo volforce",
     introText: "Escreve o teu nome do Kamaitachi. Vês o teu volforce, as tuas skills e os mapas que te compensa jogar a seguir.",
@@ -83,7 +83,7 @@ export const pt = {
     balance: "Bom equilíbrio entre o ganho e a hipótese.",
     balanceNew: "Nunca o jogaste, e tem bom equilíbrio entre o ganho e a hipótese.",
   },
-  // O site online não tem importação, e assim os textos também não seguem para lá.
+  // O site online não tem importação nem plugin, e assim os textos também não seguem para lá.
   importer: import.meta.env.MODE === "online" ? {} as never : {
     title: "Importar scores do CG",
     intro: "O Kamaitachi vai buscar os teus scores ao CG quando carregares num botão, sem saíres daqui.",
@@ -132,7 +132,7 @@ export const pt = {
     save: "Guardar num ficheiro",
     open: "Carregar um ficheiro",
     done: "Dados carregados.",
-    failed: "Este ficheiro não é uma cópia do VF Companion ou está estragado.",
+    failed: `Este ficheiro não é uma cópia do ${import.meta.env.VITE_APP_NAME} ou está estragado.`,
     found: (d: string) => `Cópia de ${d}:`,
     merge: "Junta-se ao que já tens aqui. Se a mesma coisa mudou nos dois lados, fica a mudança mais recente.",
     load: "Carregar",
@@ -209,7 +209,7 @@ export const pt = {
     open: "Ver a chart aqui", loading: "A carregar a chart…", failed: "Não consegui carregar a chart. Podes vê-la no site externo.", strip: "Chart da esquerda para a direita, cada coluna de baixo para cima", size: "Tamanho da chart", smaller: "Diminuir", larger: "Aumentar",
     mark: "Marcar partes", stop: "Parar de marcar", overlay: "Mostrar marcas", howTo: "Arrasta por cima da parte que queres marcar, ou carrega onde começa e depois onde acaba.", pickEnd: "Agora carrega onde a parte acaba.", parts: "As tuas partes", part: (n: number) => `Parte ${n}`, remove: (name: string) => `Apagar ${name}`,
   },
-  companion: {
+  companion: import.meta.env.MODE === "online" ? {} as never : {
     last: { title: "Última play", goal: "objetivo cumprido", notes: { first: (_: string) => "primeira vez", score: (p: string) => `recorde, +${p}`, clear: (_: string) => "clear novo", below: (p: string) => `${p} abaixo do recorde`, same: (_: string) => "igual ao recorde" } },
     closed: { closed: "O jogo está fechado. Esta é a cópia guardada neste browser e pode ser uma versão antiga da app.", back: "O jogo já está aberto.", reload: "Recarregar a app" },
     update: {

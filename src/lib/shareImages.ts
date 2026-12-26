@@ -3,12 +3,17 @@ import { formatScore, formatVf, LAMP_SHORT } from "./format.ts";
 import type { Player } from "./player.ts";
 import type { PlayedSession } from "./plays.ts";
 import { recapSession } from "./recap.ts";
+import { themeColour } from "./theme.ts";
 import type { Difficulty, Lamp } from "./types.ts";
 import { gradeOf, volforceClass } from "./volforce.ts";
 
 const WIDTH = 1400, MARGIN = 40, HEADER = 170, ROW = 46, FOOTER = 60, COLUMNS = 2, GAP = 32;
 const FONT = '"Saira Variable", "Yu Gothic UI", "Hiragino Sans", "Noto Sans JP", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif';
-const COLOURS = { bg: "#060a07", surface: "#0f1811", text: "#f4f9ef", muted: "#a9b9ab", ink: "#0a1204", accent: "#9cff2b", silver: "#c9d3cc" };
+/** As do tema em uso, lidas ao fazer a imagem. */
+const COLOURS = {
+  get bg() { return themeColour("bg"); }, get surface() { return themeColour("surface"); }, get text() { return themeColour("text"); },
+  get muted() { return themeColour("muted"); }, get ink() { return themeColour("ink"); }, get accent() { return themeColour("accent"); }, silver: "#c9d3cc",
+};
 const LAMP_COLOURS: Record<Lamp, string> = {
   FAILED: "#a3afa5", CLEAR: "#7dea9b", "EXCESSIVE CLEAR": "#d79bff", "MAXXIVE CLEAR": "#e6ece7", "ULTIMATE CHAIN": "#ff8ac2", "PERFECT ULTIMATE CHAIN": "#ffd84a",
 };

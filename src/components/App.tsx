@@ -39,13 +39,14 @@ import { Session } from "./Session.tsx";
 import { BackupData } from "./BackupData.tsx";
 import { ImportScores, useImport } from "./ImportScores.tsx";
 import { InstallButton } from "./InstallButton.tsx";
+import { ThemePicker } from "./ThemePicker.tsx";
 import { Today } from "./Today.tsx";
 import { Skills } from "./Skills.tsx";
 import { ChartsById, Notice } from "./ui.tsx";
 import { CHART_INDEX_SITE, JACKETS_URL, LAST_PLAY_MS } from "../config.ts";
 
 const LAST_NAME_KEY = "vf:last-name";
-/** O site público (`vite build --mode online`) não tem a importação de scores: só a app do plugin a tem. Fixo em cada versão. */
+/** O site público (`vite build --mode online`) não tem a importação de scores nem o plugin: só a app do plugin os tem. Fixo em cada versão. */
 const ONLINE = import.meta.env.MODE === "online";
 const NO_IMPORT: ReturnType<typeof useImport> = {
   over: 0, setup: null, state: { kind: "idle" }, change: () => {}, run: async () => false, background: false, coming: "", last: 0,
@@ -95,7 +96,7 @@ export function App() {
       if (!res.ok) throw new Error(String(res.status));
       const own = (await res.json()) as ChartsFile;
       // No site online e em desenvolvimento a lista já é a do dia.
-      const file = import.meta.env.PROD && mayHaveCompanion(location.hostname) ? await latestList(own) : own;
+      const file = !ONLINE && import.meta.env.PROD && mayHaveCompanion(location.hostname) ? await latestList(own) : own;
       setIndex(buildChartIndex(file.charts));
       setChartsAt(file.generatedAt);
     } catch {
@@ -229,12 +230,13 @@ export function App() {
     <OpenChart value={openChart}>
     <ChartsById value={chartsById}>
       <header className="top-bar">
-        <a href={import.meta.env.BASE_URL} className="brand"><span aria-hidden="true">∇</span> VF Companion</a>
+        <a href={import.meta.env.BASE_URL} className="brand"><span aria-hidden="true">∇</span> {import.meta.env.VITE_APP_NAME}</a>
         <form onSubmit={submit} role="search">
           <label htmlFor="player" className="sr-only">{t.app.name}</label>
           <input id="player" value={name} onChange={(e) => setName(e.target.value)} placeholder={t.app.name} autoComplete="off" autoCapitalize="none" spellCheck={false} />
           <button type="submit" disabled={busy || !index || !name.trim()}>{busy ? t.app.reading : t.app.view}</button>
         </form>
+        <ThemePicker />
         {/* O select nativo fica por cima, invisível: abre bem em qualquer telemóvel. */}
         <label className="lang" title={t.app.language}>
           <span aria-hidden="true">🌐 {lang.toUpperCase()}</span>
@@ -244,7 +246,7 @@ export function App() {
         </label>
       </header>
       <main>
-        <GameClosed />
+        {!ONLINE && <GameClosed />}
         {error && <Notice tone="error">{t.errors[error.kind](error.name)}</Notice>}
         {chartsFailed && (
           <Notice tone="error">{t.app.chartsFailed} <button type="button" className="link" onClick={() => void loadCharts()}>{t.common.retry}</button></Notice>
@@ -260,9 +262,9 @@ export function App() {
         {index && (
           <>
             {!ONLINE && player && <ImportScores key={`import|${player.data.user.id}`} player={player} link={importer} />}
-            <GameUpdate />
-            {player && <NowPlaying player={player} index={index} background={importer.background} onGoals={addGoals} onMarks={setMarks} />}
-            <PickToast />
+            {!ONLINE && <GameUpdate />}
+            {!ONLINE && player && <NowPlaying player={player} index={index} background={importer.background} onGoals={addGoals} onMarks={setMarks} />}
+            {!ONLINE && <PickToast />}
             {player && (
               <nav className="tabs" aria-label={t.app.sections}>
                 {TABS.map((id) => (

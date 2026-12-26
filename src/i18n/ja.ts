@@ -9,7 +9,7 @@ export const ja: Messages = {
   },
   app: {
     chartSite: "譜面サイト",
-    title: "VF Companion", name: "Kamaitachiのユーザー名", view: "表示", reading: "読み込み中…", language: "言語",
+    title: import.meta.env.VITE_APP_NAME, name: "Kamaitachiのユーザー名", view: "表示", reading: "読み込み中…", language: "言語", theme: "テーマ",
     chartsFailed: "譜面リストを読み込めませんでした。", loadingCharts: "譜面を読み込み中…", sections: "セクション",
     introTitle: "次のボルフォースはどこにある？",
     introText: "Kamaitachiのユーザー名を入力すると、ボルフォース、得意・苦手、次に狙いたい譜面がわかります。",
@@ -81,7 +81,7 @@ export const ja: Messages = {
     balance: "上昇量と成功率のバランスが良い譜面です。",
     balanceNew: "未プレイで、上昇量と成功率のバランスが良い譜面です。",
   },
-  // O site online não tem importação, e assim os textos também não seguem para lá.
+  // O site online não tem importação nem plugin, e assim os textos também não seguem para lá.
   importer: import.meta.env.MODE === "online" ? {} as never : {
     title: "CGからスコアをインポート",
     intro: "ボタンを押すと、KamaitachiがCGからスコアを取得します。このページを離れる必要はありません。",
@@ -130,7 +130,7 @@ export const ja: Messages = {
     save: "ファイルに保存",
     open: "ファイルを読み込む",
     done: "データを読み込みました。",
-    failed: "VF Companionのバックアップではないか、ファイルが壊れています。",
+    failed: `${import.meta.env.VITE_APP_NAME}のバックアップではないか、ファイルが壊れています。`,
     found: (d: string) => `${d}のバックアップ：`,
     merge: "この端末のデータに追加されます。同じ項目が両方で変わっている場合は、新しい方が残ります。",
     load: "読み込む",
@@ -207,7 +207,7 @@ export const ja: Messages = {
     open: "ここで譜面を見る", loading: "譜面を読み込み中…", failed: "譜面を読み込めませんでした。外部サイトで見られます。", strip: "譜面（左から右へ、各列は下から上へ）", size: "譜面の大きさ", smaller: "縮小", larger: "拡大",
     mark: "区間をマーク", stop: "マークを終了", overlay: "マークを表示", howTo: "マークしたい区間をドラッグするか、始点と終点を順に押してください。", pickEnd: "終点を押してください。", parts: "マークした区間", part: (n) => `区間${n}`, remove: (name) => `${name}を削除`,
   },
-  companion: {
+  companion: import.meta.env.MODE === "online" ? {} as never : {
     last: { title: "直前のプレー", goal: "目標達成", notes: { first: (_) => "初プレー", score: (p) => `自己ベスト更新 +${p}`, clear: (_) => "クリア更新", below: (p) => `自己ベストまで ${p}`, same: (_) => "自己ベストと同じ" } },
     closed: { closed: "ゲームが起動していません。このブラウザに保存されたコピーを表示しているため、アプリが古いバージョンの可能性があります。", back: "ゲームが起動しました。", reload: "アプリを再読み込み" },
     update: {

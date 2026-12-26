@@ -1,4 +1,4 @@
-# Atualiza a lista de mapas todos os dias. A seguir, o pages.yml volta a publicar o site.
+# Atualiza a lista de mapas todos os dias. A seguir, o site volta a ser publicado.
 # O radar do site das charts é pedido no máximo uma vez por semana (ver scripts/build-charts.ts).
 name: Update charts
 on:

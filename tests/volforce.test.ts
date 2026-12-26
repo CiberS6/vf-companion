@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Lamp, PbsBody } from "../src/lib/types.ts";
-import { chartVolforce, summarizeVolforce, sumVolforce, volforceClass } from "../src/lib/volforce.ts";
+import { chartVolforce, summarizeVolforce, sumVolforce, volforceClass, volforceRank } from "../src/lib/volforce.ts";
 
 describe("chartVolforce", () => {
   it.each<[number, Lamp, number, number]>([
@@ -70,5 +70,14 @@ describe.skipIf(!fixtures.length)("dados reais (npm run check-player)", () => {
     expect(rated.length).toBeGreaterThan(0);
     expect(rated.filter((r) => r.vf !== r.pb.calculatedData.VF7)
       .map((r) => `${r.song.title}: ${r.vf} != ${r.pb.calculatedData.VF7}`)).toEqual([]);
+  });
+});
+
+describe("volforceRank", () => {
+  it("dá a posição da classe e as estrelas do grau", () => {
+    expect(volforceRank(0)).toEqual({ rank: 0, stars: 1 });
+    expect(volforceRank(15.505)).toEqual({ rank: 4, stars: 3 });
+    expect(volforceRank(19.999)).toEqual({ rank: 8, stars: 4 });
+    expect(volforceRank(24.5)).toEqual({ rank: 9, stars: 4 });
   });
 });

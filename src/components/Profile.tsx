@@ -5,16 +5,15 @@ import { profilePictureUrl, profileUrl } from "../lib/api.ts";
 import { formatVf } from "../lib/format.ts";
 import type { Player } from "../lib/player.ts";
 import type { HistoryPoint } from "../lib/storage.ts";
-import { nextClassAt, volforceClass } from "../lib/volforce.ts";
+import { nextClassAt } from "../lib/volforce.ts";
+import { Emblem } from "./Emblem.tsx";
 import { Notice } from "./ui.tsx";
 
 export function Profile({ player, history, busy, onRefresh }: { player: Player; history: HistoryPoint[]; busy: boolean; onRefresh: () => void }) {
   const { t, dates } = useI18n();
   const { user, fetchedAt, offline } = player.data;
   const { total, floor, rated } = player.summary;
-  const { name, tier } = volforceClass(total);
   const next = nextClassAt(total);
-  const progress = next ? (total - next.current) / (next.next - next.current) : 1;
   const before = history.at(-2);
   const change = before ? total - before.total : 0;
   const [brokenPicture, setBrokenPicture] = useState<string | null>(null);
@@ -22,21 +21,8 @@ export function Profile({ player, history, busy, onRefresh }: { player: Player; 
   const stale = player.lastScoreAt !== null && Date.now() - player.lastScoreAt > STALE_SCORES_MS;
 
   return (
-    <div className="profile" data-class={name}>
-      <div className="triangle">
-        <svg viewBox="0 0 320 250" aria-hidden="true">
-          <path d="M12 12H308L160 240z" className="fill" />
-          <path d="M160 240L12 12" className="laser left" />
-          <path d="M160 240L308 12" className="laser right" />
-          <path d="M12 12H308" className="top" />
-          <path d="M12 12H308" className="top on" pathLength={1} strokeDasharray={`${progress} 1`} />
-        </svg>
-        <div className="triangle-text">
-          <span className="label">Volforce</span>
-          <strong>{formatVf(total)}</strong>
-          <span className="class">{name} {tier}</span>
-        </div>
-      </div>
+    <div className="profile">
+      <Emblem total={total} />
       <div className="who">
         <a href={profileUrl(user)} target="_blank" rel="noreferrer" className="user">
           {picture && brokenPicture !== picture && <img src={picture} alt="" width="56" height="56" onError={() => setBrokenPicture(picture)} />}

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { ChangeEvent } from "react";
 import { useI18n } from "../i18n/index.tsx";
-import { countBackup, makeBackup, parseBackup, restoreBackup } from "../lib/backup.ts";
+import { BACKUP_APP, countBackup, makeBackup, parseBackup, restoreBackup } from "../lib/backup.ts";
 import type { Backup } from "../lib/backup.ts";
 import { Notice } from "./ui.tsx";
 
@@ -23,7 +23,7 @@ export function BackupData() {
     const url = URL.createObjectURL(new Blob([JSON.stringify(makeBackup(now.getTime()))], { type: "application/json" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = `vf-companion-${now.toLocaleDateString("sv")}.json`;
+    a.download = `${BACKUP_APP}-${now.toLocaleDateString("sv")}.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
   };

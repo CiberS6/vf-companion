@@ -112,6 +112,12 @@ export function volforceClass(total: number): VolforceClass {
   return { name, tier: (["I", "II", "III", "IV"] as const)[index]! };
 }
 
+/** Para o emblema: `rank` vai de 0 (Sienna) a 9 (Imperial) e `stars` de 1 a 4, o grau. */
+export function volforceRank(total: number): { rank: number; stars: number } {
+  const { name, tier } = volforceClass(total);
+  return { rank: CLASSES.length - 1 - CLASSES.findIndex(([n]) => n === name), stars: ["I", "II", "III", "IV"].indexOf(tier) + 1 };
+}
+
 export const gradeOf = (score: number): string =>
   score === 10_000_000 ? "PUC" : GRADES.find(([min]) => score >= min)![1];
 

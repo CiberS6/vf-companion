@@ -11,7 +11,7 @@ export const en: Messages = {
   },
   app: {
     chartSite: "chart site",
-    title: "VF Companion", name: "Kamaitachi username", view: "View", reading: "Loading…", language: "Language",
+    title: import.meta.env.VITE_APP_NAME, name: "Kamaitachi username", view: "View", reading: "Loading…", language: "Language", theme: "Theme",
     chartsFailed: "Couldn't load the chart list.", loadingCharts: "Loading charts…", sections: "Sections",
     introTitle: "Find out where your next volforce is",
     introText: "Enter your Kamaitachi username. You'll see your volforce, your skills and the charts worth playing next.",
@@ -83,7 +83,7 @@ export const en: Messages = {
     balance: "A good balance between gain and chance.",
     balanceNew: "You've never played it, and it has a good balance between gain and chance.",
   },
-  // O site online não tem importação, e assim os textos também não seguem para lá.
+  // O site online não tem importação nem plugin, e assim os textos também não seguem para lá.
   importer: import.meta.env.MODE === "online" ? {} as never : {
     title: "Import scores from CG",
     intro: "Kamaitachi fetches your scores from CG when you press a button, without leaving this page.",
@@ -132,7 +132,7 @@ export const en: Messages = {
     save: "Save to a file",
     open: "Load a file",
     done: "Data loaded.",
-    failed: "This file isn't a VF Companion backup, or it's damaged.",
+    failed: `This file isn't a ${import.meta.env.VITE_APP_NAME} backup, or it's damaged.`,
     found: (d: string) => `Backup from ${d}:`,
     merge: "It is added to what you already have here. If the same thing changed on both sides, the latest change stays.",
     load: "Load",
@@ -209,7 +209,7 @@ export const en: Messages = {
     open: "View the chart here", loading: "Loading the chart…", failed: "Couldn't load the chart. You can see it on the external site.", strip: "Chart from left to right, each column from bottom to top", size: "Chart size", smaller: "Smaller", larger: "Larger",
     mark: "Mark parts", stop: "Stop marking", overlay: "Show marks", howTo: "Drag over the part you want to mark, or click where it starts and then where it ends.", pickEnd: "Now click where the part ends.", parts: "Your parts", part: (n) => `Part ${n}`, remove: (name) => `Delete ${name}`,
   },
-  companion: {
+  companion: import.meta.env.MODE === "online" ? {} as never : {
     last: { title: "Last play", goal: "goal achieved", notes: { first: (_) => "first play", score: (p) => `new record, +${p}`, clear: (_) => "new clear", below: (p) => `${p} below your record`, same: (_) => "same as your record" } },
     closed: { closed: "The game is closed. This is the copy saved in this browser, and it may be an old version of the app.", back: "The game is open again.", reload: "Reload the app" },
     update: {

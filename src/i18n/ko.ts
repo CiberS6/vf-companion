@@ -9,7 +9,7 @@ export const ko: Messages = {
   },
   app: {
     chartSite: "채보 사이트",
-    title: "VF Companion", name: "Kamaitachi 사용자 이름", view: "보기", reading: "불러오는 중…", language: "언어",
+    title: import.meta.env.VITE_APP_NAME, name: "Kamaitachi 사용자 이름", view: "보기", reading: "불러오는 중…", language: "언어", theme: "테마",
     chartsFailed: "채보 목록을 불러오지 못했습니다.", loadingCharts: "채보를 불러오는 중…", sections: "메뉴",
     introTitle: "다음 볼포스는 어디에 있을까요?",
     introText: "Kamaitachi 사용자 이름을 입력하세요. 볼포스와 스킬, 다음에 플레이하면 좋을 채보를 보여 드립니다.",
@@ -81,7 +81,7 @@ export const ko: Messages = {
     balance: "상승량과 확률의 균형이 좋습니다.",
     balanceNew: "아직 플레이하지 않았고, 상승량과 확률의 균형이 좋습니다.",
   },
-  // O site online não tem importação, e assim os textos também não seguem para lá.
+  // O site online não tem importação nem plugin, e assim os textos também não seguem para lá.
   importer: import.meta.env.MODE === "online" ? {} as never : {
     title: "CG에서 스코어 가져오기",
     intro: "버튼을 누르면 Kamaitachi가 CG에서 스코어를 가져옵니다. 이 페이지를 떠나지 않아도 됩니다.",
@@ -130,7 +130,7 @@ export const ko: Messages = {
     save: "파일로 저장",
     open: "파일 불러오기",
     done: "데이터를 불러왔습니다.",
-    failed: "VF Companion 백업이 아니거나 손상된 파일입니다.",
+    failed: `${import.meta.env.VITE_APP_NAME} 백업이 아니거나 손상된 파일입니다.`,
     found: (d: string) => `${d} 백업:`,
     merge: "지금 있는 데이터에 추가됩니다. 같은 항목이 양쪽에서 바뀌었다면 최근 변경이 남습니다.",
     load: "불러오기",
@@ -207,7 +207,7 @@ export const ko: Messages = {
     open: "여기서 채보 보기", loading: "채보를 불러오는 중…", failed: "채보를 불러오지 못했습니다. 외부 사이트에서 볼 수 있습니다.", strip: "채보 (왼쪽에서 오른쪽, 각 열은 아래에서 위로)", size: "채보 크기", smaller: "축소", larger: "확대",
     mark: "구간 표시하기", stop: "표시 종료", overlay: "표시 보기", howTo: "표시할 구간을 드래그하거나, 시작 지점과 끝 지점을 차례로 누르세요.", pickEnd: "이제 구간이 끝나는 지점을 누르세요.", parts: "내가 표시한 구간", part: (n) => `구간 ${n}`, remove: (name) => `${name} 삭제`,
   },
-  companion: {
+  companion: import.meta.env.MODE === "online" ? {} as never : {
     last: { title: "마지막 플레이", goal: "목표 달성", notes: { first: (_) => "첫 플레이", score: (p) => `신기록 +${p}`, clear: (_) => "클리어 갱신", below: (p) => `최고 기록보다 ${p} 낮음`, same: (_) => "최고 기록과 동일" } },
     closed: { closed: "게임이 꺼져 있습니다. 이 브라우저에 저장된 사본이라 앱이 이전 버전일 수 있습니다.", back: "게임이 다시 켜졌습니다.", reload: "앱 새로고침" },
     update: {

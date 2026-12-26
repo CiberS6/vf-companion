@@ -15,14 +15,16 @@ import type { Notes } from "./notes.ts";
 import type { SavedSession } from "./savedSessions.ts";
 import type { Block, PhaseNames, SessionItem } from "./session.ts";
 
-const APP = "vf-companion";
+/** Nome desta versão da app no ficheiro. Lê-se o de qualquer uma delas. */
+export const BACKUP_APP: string = import.meta.env.VITE_APP_NAME.toLowerCase().replaceAll(" ", "-");
+const ANY_APP = /^vf-[a-z]+$/;
 
 /** O que o jogador fez na app. Os scores não entram, porque voltam a ler-se, nem a chave do plugin, que é só deste aparelho. */
 interface UserBackup {
   goals: Goals; met: Met[]; saved: SavedSession[]; history: HistoryPoint[];
   session: { items: SessionItem[]; at: number; names: PhaseNames; blocks?: Block[] } | null;
 }
-export interface Backup { app: typeof APP; format: 1; at: number; notes: Notes; group: Friend[]; users: Record<string, UserBackup> }
+export interface Backup { app: string; format: 1; at: number; notes: Notes; group: Friend[]; users: Record<string, UserBackup> }
 
 export function makeBackup(at: number): Backup {
   const users = Object.fromEntries(storedUsers().map((id): [string, UserBackup] => {
@@ -31,7 +33,7 @@ export function makeBackup(at: number): Backup {
     return [String(id), { goals: readGoals(id), met: readMet(id), saved: readSaved(id), history: readHistory(id),
       session: items && { items, at: readSessionAt(id), names: readSessionNames(id), ...(blocks && { blocks }) } }];
   }));
-  return { app: APP, format: 1, at, notes: readNotes(), group: readGroup(), users };
+  return { app: BACKUP_APP, format: 1, at, notes: readNotes(), group: readGroup(), users };
 }
 
 const list = (raw: unknown): unknown[] => (Array.isArray(raw) ? raw : []);
@@ -39,14 +41,14 @@ const list = (raw: unknown): unknown[] => (Array.isArray(raw) ? raw : []);
 export function parseBackup(text: string): Backup | null {
   let raw: Backup | null;
   try { raw = JSON.parse(text) as Backup | null; } catch { return null; }
-  if (raw?.app !== APP || raw.format !== 1 || !Number.isFinite(raw.at) || !raw.users || typeof raw.users !== "object") return null;
+  if (typeof raw?.app !== "string" || !ANY_APP.test(raw.app) || raw.format !== 1 || !Number.isFinite(raw.at) || !raw.users || typeof raw.users !== "object") return null;
   const users = Object.fromEntries(Object.entries(raw.users).filter(([id, u]) => Number(id) > 0 && !!u && typeof u === "object").map(([id, u]): [string, UserBackup] => {
     const s = u.session;
     const blocks = cleanBlocks(s?.blocks);
     return [id, { goals: cleanGoals(u.goals), met: cleanMet(u.met), saved: cleanSaved(u.saved), history: list(u.history).filter(isPoint),
       session: s && isSession(s.items) && Number.isFinite(s.at) ? { items: s.items, at: s.at, names: cleanNames(s.names), ...(blocks && { blocks }) } : null }];
   }));
-  return { app: APP, format: 1, at: raw.at, notes: cleanNotes(raw.notes), group: list(raw.group).filter(isFriend), users };
+  return { app: raw.app, format: 1, at: raw.at, notes: cleanNotes(raw.notes), group: list(raw.group).filter(isFriend), users };
 }
 
 export interface BackupCount { favourites: number; hidden: number; parts: number; goals: number; met: number; sessions: number }

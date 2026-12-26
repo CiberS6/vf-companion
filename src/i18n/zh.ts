@@ -10,7 +10,7 @@ export const zh: Messages = {
   },
   app: {
     chartSite: "谱面网站",
-    title: "VF Companion", name: "Kamaitachi 用户名", view: "查看", reading: "读取中…", language: "语言",
+    title: import.meta.env.VITE_APP_NAME, name: "Kamaitachi 用户名", view: "查看", reading: "读取中…", language: "语言", theme: "主题",
     chartsFailed: "无法加载谱面列表。", loadingCharts: "正在加载谱面…", sections: "栏目",
     introTitle: "看看下一点 Volforce 在哪里",
     introText: "输入你的 Kamaitachi 用户名，即可查看 Volforce、擅长的技能，以及接下来最值得打的谱面。",
@@ -82,7 +82,7 @@ export const zh: Messages = {
     balance: "提升和成功率比较均衡。",
     balanceNew: "你还没玩过，而且提升和成功率比较均衡。",
   },
-  // O site online não tem importação, e assim os textos também não seguem para lá.
+  // O site online não tem importação nem plugin, e assim os textos também não seguem para lá.
   importer: import.meta.env.MODE === "online" ? {} as never : {
     title: "从 CG 导入成绩",
     intro: "点一下按钮，Kamaitachi 就会从 CG 获取你的成绩，无需离开本页。",
@@ -131,7 +131,7 @@ export const zh: Messages = {
     save: "保存到文件",
     open: "载入文件",
     done: "数据已载入。",
-    failed: "这不是 VF Companion 的备份文件，或文件已损坏。",
+    failed: `这不是 ${import.meta.env.VITE_APP_NAME} 的备份文件，或文件已损坏。`,
     found: (d: string) => `${d} 的备份：`,
     merge: "会合并到现有数据中。如果两边都改过同一项，则保留较新的更改。",
     load: "载入",
@@ -208,7 +208,7 @@ export const zh: Messages = {
     open: "在此查看谱面", loading: "正在加载谱面…", failed: "无法加载谱面。你可以在 外部网站 上查看。", strip: "谱面（从左到右，每列从下往上）", size: "谱面大小", smaller: "缩小", larger: "放大",
     mark: "标记段落", stop: "停止标记", overlay: "显示标记", howTo: "拖动选择要标记的段落，或依次点击起点和终点。", pickEnd: "现在点击段落的终点。", parts: "你标记的段落", part: (n) => `段落 ${n}`, remove: (name) => `删除 ${name}`,
   },
-  companion: {
+  companion: import.meta.env.MODE === "online" ? {} as never : {
     last: { title: "最近一次游玩", goal: "目标达成", notes: { first: (_) => "首次游玩", score: (p) => `新纪录 +${p}`, clear: (_) => "新通关等级", below: (p) => `比最佳纪录低 ${p}`, same: (_) => "与最佳纪录相同" } },
     closed: { closed: "游戏未运行。当前显示的是此浏览器保存的副本，可能是旧版本的应用。", back: "游戏已经启动。", reload: "重新加载应用" },
     update: {

@@ -35,7 +35,7 @@ const save = async (key, response) => {
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
-  // O plugin do jogo responde sempre com o estado do momento.
+  // Estes pedidos querem sempre a resposta do momento.
   if (url.pathname.startsWith("/companion/")) return;
   // As imagens das charts são grandes e já ficam na cache do browser.
   if (url.pathname.includes("/chart-img/")) return;

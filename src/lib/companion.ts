@@ -75,7 +75,7 @@ export function decide(mine: Shared, remote: Shared): "apply" | "push" | "same" 
 }
 
 /** O plugin só existe neste PC ou na rede de casa: no site publicado nem se procura. */
-export const mayHaveCompanion = (host: string) => host === "localhost" || /^\d{1,3}(\.\d{1,3}){3}$/.test(host);
+export const mayHaveCompanion = (host: string) => import.meta.env.MODE !== "online" && (host === "localhost" || /^\d{1,3}(\.\d{1,3}){3}$/.test(host));
 
 export type PairResult = "ok" | "wrong" | "wait" | "offline";
 type Token = { get(): string; set(token: string): void };

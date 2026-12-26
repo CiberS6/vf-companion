@@ -70,7 +70,7 @@ describe("cópia dos dados", () => {
   });
 
   it("recusa ficheiros que não são da app e limpa os estragados", () => {
-    for (const text of ["", "null", "[]", "{}", '{"app":"outra","format":1,"at":1,"users":{}}', '{"app":"vf-companion","format":2,"at":1,"users":{}}']) expect(parseBackup(text)).toBeNull();
+    for (const text of ["", "null", "[]", "{}", '{"app":3,"format":1,"at":1,"users":{}}', '{"app":"outra","format":1,"at":1,"users":{}}', '{"app":"vf-companion","format":2,"at":1,"users":{}}']) expect(parseBackup(text)).toBeNull();
     const backup = parseBackup(JSON.stringify({ app: "vf-companion", format: 1, at: 1, notes: { marks: { a: 3 } }, group: [{ id: "x" }],
       users: { x: {}, "7": { goals: { a: { at: "1" } }, met: [1], saved: "a", history: [{ at: 1 }], session: { items: "x", at: 1 } }, "8": null } }))!;
     expect(backup.users).toEqual({ "7": { goals: {}, met: [], saved: [], history: [], session: null } });
