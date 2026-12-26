@@ -23,7 +23,7 @@ Want to change the code? See [Run the source code](#run-the-source-code).
 - **Random chart** from all charts, your recommendations, or the levels and difficulties you pick
 - **Skills**: a radar like the game's, and one relative to your own level
 - **History**, next rank, progress per level, player comparison and a shareable best 50 image
-- **Import scores from CG** (optional): asks Kamaitachi to fetch your new scores, with a button or, if the plugin is connected, by itself after each song or when the game closes. It shows the records and volforce they brought. It needs a Kamaitachi key that you create
+- **Import scores** (plugin only, optional): asks Kamaitachi to fetch your new scores, with a button or by itself after each song or when the game closes. It shows the records and volforce they brought. It needs a Kamaitachi key that you create
 - **Chart viewer** where you can mark the parts you want to practise
 - English, Portuguese, Spanish, Japanese, Korean and Simplified Chinese
 
@@ -72,7 +72,7 @@ The calculations are plain functions in `src/lib/`, separate from the interface 
 
 ## Privacy
 
-The app reads public Kamaitachi profiles directly from your browser. Favourites, goals and sessions stay on your device, or on your own PC if you use the plugin. If you add a Kamaitachi key to import scores, it stays in that browser, is only sent to Kamaitachi and is left out of the data file. The plugin asks GitHub for new versions when the game starts; you can turn that off.
+The app reads public Kamaitachi profiles directly from your browser. Favourites, goals and sessions stay on your device, or on your own PC if you use the plugin. If you add a Kamaitachi key in the plugin's app to import scores, it stays in that browser, is only sent to Kamaitachi and is left out of the data file. The plugin asks GitHub for new versions when the game starts; you can turn that off.
 
 ## Credits
 

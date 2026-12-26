@@ -81,7 +81,8 @@ export const ja: Messages = {
     balance: "上昇量と成功率のバランスが良い譜面です。",
     balanceNew: "未プレイで、上昇量と成功率のバランスが良い譜面です。",
   },
-  importer: {
+  // O site online não tem importação, e assim os textos também não seguem para lá.
+  importer: import.meta.env.MODE === "online" ? {} as never : {
     title: "CGからスコアをインポート",
     intro: "ボタンを押すと、KamaitachiがCGからスコアを取得します。このページを離れる必要はありません。",
     stepCg: "Kamaitachiで、CGがアカウントに連携済みか確認してください。",

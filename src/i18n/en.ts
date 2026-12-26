@@ -83,7 +83,8 @@ export const en: Messages = {
     balance: "A good balance between gain and chance.",
     balanceNew: "You've never played it, and it has a good balance between gain and chance.",
   },
-  importer: {
+  // O site online não tem importação, e assim os textos também não seguem para lá.
+  importer: import.meta.env.MODE === "online" ? {} as never : {
     title: "Import scores from CG",
     intro: "Kamaitachi fetches your scores from CG when you press a button, without leaving this page.",
     stepCg: "On Kamaitachi, check that CG is already linked to your account.",

@@ -82,7 +82,8 @@ export const zh: Messages = {
     balance: "提升和成功率比较均衡。",
     balanceNew: "你还没玩过，而且提升和成功率比较均衡。",
   },
-  importer: {
+  // O site online não tem importação, e assim os textos também não seguem para lá.
+  importer: import.meta.env.MODE === "online" ? {} as never : {
     title: "从 CG 导入成绩",
     intro: "点一下按钮，Kamaitachi 就会从 CG 获取你的成绩，无需离开本页。",
     stepCg: "在 Kamaitachi 上确认 CG 已关联到你的账号。",

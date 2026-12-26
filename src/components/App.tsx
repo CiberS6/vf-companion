@@ -17,7 +17,7 @@ import { findMet, mergeMet, metKey, unseenMet, withRecords } from "../lib/met.ts
 import type { Met } from "../lib/met.ts";
 import { takeSnapshot } from "../lib/visits.ts";
 import type { Snapshot } from "../lib/visits.ts";
-import { companionToken, readGoals, readMarks, readMet, recordVisit, recordVolforce, toggleMark, writeGoals, writeMarks, writeMet } from "../lib/storage.ts";
+import { companionToken, forgetImports, readGoals, readMarks, readMet, recordVisit, recordVolforce, toggleMark, writeGoals, writeMarks, writeMet } from "../lib/storage.ts";
 import type { HistoryPoint, Marks, SavedRecap } from "../lib/storage.ts";
 import type { ChartEntry, ChartsFile } from "../lib/types.ts";
 import { ChartDialog, OpenChart } from "./ChartDialog.tsx";
@@ -45,6 +45,13 @@ import { ChartsById, Notice } from "./ui.tsx";
 import { CHART_INDEX_SITE, JACKETS_URL, LAST_PLAY_MS } from "../config.ts";
 
 const LAST_NAME_KEY = "vf:last-name";
+/** O site público (`vite build --mode online`) não tem a importação de scores: só a app do plugin a tem. Fixo em cada versão. */
+const ONLINE = import.meta.env.MODE === "online";
+const NO_IMPORT: ReturnType<typeof useImport> = {
+  over: 0, setup: null, state: { kind: "idle" }, change: () => {}, run: async () => false, background: false, coming: "", last: 0,
+};
+if (ONLINE) forgetImports();
+
 const TABS = ["today", "recs", "session", "skills", "calc", "goal", "b50", "history", "compare"] as const;
 type Tab = (typeof TABS)[number];
 
@@ -197,7 +204,7 @@ export function App() {
   const reload = useCallback(async (cached = false) => {
     if (player && index && !busy) await load(player.data.user.username, index, { force: !cached, quiet: true });
   }, [player, index, busy, load]);
-  const importer = useImport(player, reload, i18n);
+  const importer = ONLINE ? NO_IMPORT : useImport(player, reload, i18n);
   // Ao fechar o jogo, com tudo importado, abre o resumo da sessão. Uma vez por cada vez que o jogo abriu.
   const shownFor = useRef(0);
   const { over } = importer;
@@ -252,7 +259,7 @@ export function App() {
         )}
         {index && (
           <>
-            {player && <ImportScores key={`import|${player.data.user.id}`} player={player} link={importer} />}
+            {!ONLINE && player && <ImportScores key={`import|${player.data.user.id}`} player={player} link={importer} />}
             <GameUpdate />
             {player && <NowPlaying player={player} index={index} background={importer.background} onGoals={addGoals} onMarks={setMarks} />}
             <PickToast />

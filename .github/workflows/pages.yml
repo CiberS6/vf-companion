@@ -32,7 +32,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      - run: npm run build -- --base "/${{ github.event.repository.name }}/"
+      - run: npm run build -- --mode online --base "/${{ github.event.repository.name }}/"
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

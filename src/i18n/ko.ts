@@ -81,7 +81,8 @@ export const ko: Messages = {
     balance: "상승량과 확률의 균형이 좋습니다.",
     balanceNew: "아직 플레이하지 않았고, 상승량과 확률의 균형이 좋습니다.",
   },
-  importer: {
+  // O site online não tem importação, e assim os textos também não seguem para lá.
+  importer: import.meta.env.MODE === "online" ? {} as never : {
     title: "CG에서 스코어 가져오기",
     intro: "버튼을 누르면 Kamaitachi가 CG에서 스코어를 가져옵니다. 이 페이지를 떠나지 않아도 됩니다.",
     stepCg: "Kamaitachi에서 CG가 계정에 연결되어 있는지 확인하세요.",

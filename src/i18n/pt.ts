@@ -83,7 +83,8 @@ export const pt = {
     balance: "Bom equilíbrio entre o ganho e a hipótese.",
     balanceNew: "Nunca o jogaste, e tem bom equilíbrio entre o ganho e a hipótese.",
   },
-  importer: {
+  // O site online não tem importação, e assim os textos também não seguem para lá.
+  importer: import.meta.env.MODE === "online" ? {} as never : {
     title: "Importar scores do CG",
     intro: "O Kamaitachi vai buscar os teus scores ao CG quando carregares num botão, sem saíres daqui.",
     stepCg: "No Kamaitachi, confirma que o CG já está ligado à tua conta.",

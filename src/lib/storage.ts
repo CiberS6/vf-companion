@@ -152,6 +152,10 @@ export function writeImportSetup(userId: number, setup: ImportSetup | null): voi
 /** O que falta importar deste jogador. Partilhado por todos os separadores. */
 export const readImportQueue = (userId: number): ImportQueue | null => { const raw = read(`import-queue:${userId}`); return isImportQueue(raw) && raw.userId === userId ? raw : null; };
 export const writeImportQueue = (queue: ImportQueue) => write(`import-queue:${queue.userId}`, queue);
+/** Apaga as chaves e as filas de importação deste browser. */
+export function forgetImports(): void {
+  try { for (const key of Object.keys(localStorage)) if (key.startsWith(`${PREFIX}import`)) localStorage.removeItem(key); } catch { /* modo privado */ }
+}
 /** Avisa quando outro separador muda uma chave, as opções ou a fila. Devolve a função que deixa de avisar. */
 export function onImportChange(run: () => void): () => void {
   const heard = (e: StorageEvent) => { if (e.key === null || e.key.startsWith(`${PREFIX}import`)) run(); };
