@@ -26,8 +26,27 @@ describe("correção pessoal dos mapas novos", () => {
     expect(fitFresh([], model, index)).toBeNull();
     expect(fitFresh([{ chartID: "FAR", score: 9_000_000, lamp: "CLEAR" }], model, index)).toBeNull();
     const tries = (n: number) => Array.from({ length: n }, (_, i) => ({ chartID: `N${i}`, score: scoreAt(1), lamp: "CLEAR" as const }));
-    expect(fitFresh(tries(2), model, index)!.shift).toBeCloseTo(2 / 22, 2);
-    expect(fitFresh(tries(60), model, index)!.shift).toBeCloseTo(60 / 80, 2);
+    const known = { ...model, count: 150 };
+    expect(fitFresh(tries(2), known, index)!.shift).toBeCloseTo(2 / 12, 2);
+    expect(fitFresh(tries(60), known, index)!.shift).toBeCloseTo(60 / 70, 2);
+  });
+  it("quem tem poucos recordes ainda está a subir, e conta-se com isso", () => {
+    const tries = [{ chartID: "N0", score: scoreAt(0), lamp: "CLEAR" as const }];
+    const shift = (count: number) => fitFresh(tries, { ...model, count }, index)!.shift;
+    expect(shift(40)).toBeLessThan(shift(100));
+    expect(shift(100)).toBeLessThan(shift(150));
+    expect(shift(900)).toBe(shift(150));
+  });
+  it("as desistências contam à parte: baixam a hipótese, mas não o score esperado", () => {
+    const real = Array.from({ length: 20 }, (_, i) => ({ chartID: `N${i}`, score: scoreAt(0), lamp: "CLEAR" as const }));
+    const quits = Array.from({ length: 10 }, (_, i) => ({ chartID: `N${20 + i}`, score: 2_000_000, lamp: "FAILED" as const }));
+    const without = fitFresh(real, model, index)!;
+    const tuned = fitFresh([...real, ...quits], model, index)!;
+    expect(tuned).toMatchObject({ shift: without.shift, spread: without.spread, count: 30 });
+    expect(tuned.finish).toBeLessThan(without.finish);
+    const features = { level: 18, d: 18, z: null };
+    expect(predict({ ...model, fresh: tuned }, features, null)).toMatchObject({ finish: tuned.finish });
+    expect(predict({ ...model, fresh: tuned }, features, 9_800_000).finish).toBe(1);
   });
   it("nos já jogados aprende só com as repetições, e não mexe nos novos", () => {
     const again = (score: number) => Array.from({ length: 60 }, (_, i) => ({ chartID: `N${i}`, score, lamp: "CLEAR" as const, before: 9_800_000 }));
@@ -38,6 +57,11 @@ describe("correção pessoal dos mapas novos", () => {
     expect(fitReplays(again(8_500_000), model, index)!.shift).toBeGreaterThan(0);
     expect(predict({ ...model, replays: better }, features, 9_800_000).mu).toBeLessThan(predict(model, features, 9_800_000).mu);
     expect(predict({ ...model, replays: better }, features, null)).toEqual(predict(model, features, null));
+  });
+  it("nos já jogados, uma desistência não conta como um mau score", () => {
+    const again = (score: number) => Array.from({ length: 20 }, (_, i) => ({ chartID: `N${i}`, score, lamp: "CLEAR" as const, before: 9_800_000 }));
+    expect(fitReplays([...again(9_850_000), ...again(3_000_000)], model, index)).toEqual(fitReplays(again(9_850_000), model, index));
+    expect(fitReplays(again(3_000_000), model, index)).toBeNull();
   });
   it("quem faz mais UC e PUC do que o previsto passa a ter mais hipótese, em separado nos novos e nos já jogados", () => {
     const again = (lamp: Lamp, n = 40, beforeLamp: Lamp = "CLEAR") => Array.from({ length: n }, (_, i) => ({ chartID: `N${i}`, score: 9_990_000, lamp, before: 9_980_000, beforeLamp }));
@@ -75,7 +99,7 @@ describe("correção pessoal dos mapas novos", () => {
     expect(fitNewLamps(first("CLEAR", 30), model, index, withOwn)).toEqual(fitNewLamps(first("CLEAR", 30), model, index, samples));
   });
   it("mexe nos mapas nunca jogados e deixa os outros como estavam", () => {
-    const fresh = { shift: 0.8, spread: 1.3, count: 40 };
+    const fresh = { shift: 0.8, spread: 1.3, finish: 0.9, count: 40 };
     const tuned = { ...model, fresh };
     const features = { level: 18, d: 18, z: null };
     const chance = (m: PlayerModel, pb: number | null) => { const { mu, sigma } = predict(m, features, pb); return scoreProbability(9_900_000, mu, sigma); };

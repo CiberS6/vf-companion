@@ -138,6 +138,8 @@ export interface FreshFit {
   shift: number;
   /** Quanto variam: 1 = tanto como os recordes. */
   spread: number;
+  /** Fração dos mapas novos que não larga a meio. */
+  finish: number;
   count: number;
 }
 
@@ -184,23 +186,26 @@ export function predictLnError(model: PlayerModel, features: ChartFeatures, pbSc
   return pbScore === null || pbScore < MIN_FIT_SCORE ? expected : PB_WEIGHT * lnError(pbScore) + (1 - PB_WEIGHT) * expected;
 }
 
+/** `finish` é a hipótese de não largar o mapa a meio: multiplica a de qualquer score. */
+export interface Prediction { mu: number; sigma: number; finish: number }
+
 /** Previsão para a próxima sessão. Conta com a correção pessoal e, num mapa já jogado, com o topo do jogador. */
-export function predict(model: PlayerModel, features: ChartFeatures, pbScore: number | null): { mu: number; sigma: number } {
+export function predict(model: PlayerModel, features: ChartFeatures, pbScore: number | null): Prediction {
   const mu = predictLnError(model, features, pbScore);
   const { sigma, fresh } = model;
   const high = Math.max(0, Math.min(1, (features.level - HIGH_LEVEL.from) / (HIGH_LEVEL.full - HIGH_LEVEL.from)));
   if (pbScore !== null && pbScore >= MIN_FIT_SCORE) {
     const top = Math.max(0, Math.min(1, features.d - model.experience + 1));
     const spread = sigma * (1 - top * (1 - TOP_SIGMA)) * (1 - high * (1 - HIGH_LEVEL.sigma));
-    return { mu: mu + (top * TOP_SHIFT + high * HIGH_LEVEL.shift) * sigma + (model.replays?.shift ?? 0) * spread, sigma: spread };
+    return { mu: mu + (top * TOP_SHIFT + high * HIGH_LEVEL.shift) * sigma + (model.replays?.shift ?? 0) * spread, sigma: spread, finish: 1 };
   }
   const spread = sigma * (1 - high * (1 - HIGH_LEVEL_NEW.sigma));
   const start = mu + high * HIGH_LEVEL_NEW.shift * sigma;
-  return fresh ? { mu: start + fresh.shift * spread, sigma: spread * fresh.spread } : { mu: start, sigma: spread };
+  return fresh ? { mu: start + fresh.shift * spread, sigma: spread * fresh.spread, finish: fresh.finish } : { mu: start, sigma: spread, finish: 1 };
 }
 
-export const scoreProbability = (target: number, mu: number, sigma: number) =>
-  normalCdf((lnError(target) - mu) / sigma);
+export const scoreProbability = (target: number, mu: number, sigma: number, finish = 1) =>
+  finish * normalCdf((lnError(target) - mu) / sigma);
 
 export type ComboLamp = "ULTIMATE CHAIN" | "PERFECT ULTIMATE CHAIN";
 
@@ -237,11 +242,11 @@ export function comboProbability(
 export function predictCombo(
   model: PlayerModel, features: ChartFeatures, pbScore: number | null, lamp: ComboLamp, minScore: number | null, maxChain: number | null,
 ): number {
-  const { mu, sigma } = predict(model, features, pbScore);
-  const p = comboProbability(lamp, minScore, mu, sigma, maxChain);
+  const { mu, sigma, finish } = predict(model, features, pbScore);
+  const p = finish * comboProbability(lamp, minScore, mu, sigma, maxChain);
   const shift = model.combos?.[lamp][pbScore !== null && pbScore >= MIN_FIT_SCORE ? "replay" : "fresh"] ?? 0;
   const odds = p * Math.exp(shift);
   const tuned = odds / (1 - p + odds);
   // No PUC o score já é o perfeito, e a hipótese dele não se tira da curva do score.
-  return minScore === null || lamp === "PERFECT ULTIMATE CHAIN" ? tuned : Math.min(tuned, scoreProbability(minScore, mu, sigma));
+  return minScore === null || lamp === "PERFECT ULTIMATE CHAIN" ? tuned : Math.min(tuned, scoreProbability(minScore, mu, sigma, finish));
 }

@@ -28,13 +28,15 @@ function groupBy<T>(list: T[], key: (item: T) => string): Map<string, T[]> {
 
 /** Um mapa já jogado que voltou a ser jogado numa sessão. */
 interface Replay {
+  /** Hipótese de não largar o mapa a meio; só nos novos com a correção pessoal. */
+  finish?: number;
   player: string;
   /** Correção pessoal das repetições, usada só com `corrected`. */
   personal: number;
   corrected: boolean;
   expected: number;
   /** A mesma previsão com a correção pessoal, só para mapas novos. */
-  fresh: { mu: number; sigma: number };
+  fresh: { mu: number; sigma: number; finish: number };
   /** null se o mapa ainda não tinha sido jogado. */
   pbY: number | null;
   pbScore: number;
@@ -118,13 +120,13 @@ const muOf = (r: Replay, q: Params) => (r.pbY === null ? r.expected : q.weight *
 const sigmaOf = (r: Replay, q: Params) => r.sigma * (r.pbY === null ? 1 : q.sigma * (1 - topOf(r) * (1 - TOP_SIGMA)));
 const scoreOutcomes = (rs: Replay[], q: Params): Outcome[] => rs.flatMap((r) => {
   const mu = muOf(r, q);
-  return TARGET_SCORES.filter((t) => t > r.pbScore).map((t) => ({ p: scoreProbability(t, mu, sigmaOf(r, q)), hit: r.best >= t }));
+  return TARGET_SCORES.filter((t) => t > r.pbScore).map((t) => ({ p: scoreProbability(t, mu, sigmaOf(r, q), r.finish), hit: r.best >= t }));
 });
 const lampOutcomes = (rs: Replay[], q: Params): Outcome[] => rs.flatMap((r) => {
   const mu = muOf(r, q);
   return (["CLEAR", "EXCESSIVE CLEAR", "MAXXIVE CLEAR"] as const).filter((l) => rank(l) > rank(r.pbLamp)).flatMap((l) =>
     [...(r.pbScore ? [r.pbScore] : []), ...TARGET_SCORES.filter((t) => t > r.pbScore)].flatMap((t) => {
-      const p = jointProbability(t, r.pbScore, mu, sigmaOf(r, q), (s) => { const c = r.lampChance(s, l); return c === null || q.lamp === REPLAY_LAMP_FACTOR ? c : (r.rawChance(s, l) ?? 0) * (r.pbY === null ? 1 : q.lamp); });
+      const p = jointProbability(t, r.pbScore, mu, sigmaOf(r, q), (s) => { const c = r.lampChance(s, l); return c === null || q.lamp === REPLAY_LAMP_FACTOR ? c : (r.rawChance(s, l) ?? 0) * (r.pbY === null ? 1 : q.lamp); }, r.finish);
       // O score do PB já está feito: conta o clear, venha com que score vier.
       return p === null ? [] : [{ p, hit: rank(r.bestLamp) >= rank(l) && (t === r.pbScore || r.best >= t) }];
     }));
@@ -169,7 +171,7 @@ for (const p of players) {
   table("novos: score", scoreOutcomes(fresh, current));
   table("novos: clear", lampOutcomes(fresh, current));
   // Com a correção pessoal, aprendida só com as sessões anteriores.
-  const corrected = fresh.map((r) => ({ ...r, expected: r.fresh.mu, sigma: r.fresh.sigma }));
+  const corrected = fresh.map((r) => ({ ...r, expected: r.fresh.mu, sigma: r.fresh.sigma, finish: r.fresh.finish }));
   table("corrigido: score", scoreOutcomes(corrected, current));
   table("corrigido: clear", lampOutcomes(corrected, current));
 }

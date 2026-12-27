@@ -101,6 +101,13 @@ export const LAMP_ONLY = {
   "MAXXIVE CLEAR": { base: -0.65, near: 0.87, errors: 0.56, tries: 0.85, chart: 0 },
   "EXCESSIVE CLEAR": { base: -1.83, near: 0.56, errors: 0, tries: 0.66, chart: 0.7 },
 } as const;
+/**
+ * O mesmo para o CLEAR num mapa ainda por passar, medido em 602 casos de 27 jogadores. over: quanto o mapa está
+ * acima da experiência do jogador, até CLEAR_ONLY_REACH. No CLEAR os errors do recorde não ajudaram a prever.
+ */
+export const CLEAR_ONLY = { base: -1.51, near: 0.82, tries: 0.56, over: 0.83 };
+export const CLEAR_ONLY_ALL = { base: -1.09, near: 0.83, tries: 0.78, over: 0.77 };
+export const CLEAR_ONLY_REACH = 1.5;
 /** O mesmo quando se conhecem todas as tentativas no mapa, e não só as das últimas sessões. */
 export const LAMP_ONLY_ALL = {
   "MAXXIVE CLEAR": { base: -0.64, near: 0.87, errors: 0.43, tries: 1.06, chart: 0 },
@@ -152,6 +159,14 @@ export const MIN_PROBABILITY_NEW = 0.05;
 export const FRESH_SESSIONS = 8;
 export const FRESH_PRIOR = 20;
 export const FRESH_CLIP = 3;
+/** O desvio médio tem um corte mais apertado e menos casos fictícios: um mapa muito fácil não diz como ele joga os outros. */
+export const FRESH_SHIFT_PRIOR = 10;
+export const FRESH_SHIFT_CLIP = 1;
+/** Desistências nos mapas novos: contam à parte, e não como scores maus. Começa em 1 por cada 20. */
+export const QUIT_PRIOR = { quits: 1, plays: 20 };
+/** Quem tem poucos PBs ainda está a subir e faz melhor do que eles dizem. Em desvios padrão; desaparece aos RISING_PBS. */
+export const RISING_SHIFT = 0.6;
+export const RISING_PBS = 150;
 /** O mesmo para os mapas já jogados, nas mesmas sessões. O corte é menor porque aí há muitas desistências. */
 export const REPLAY_PRIOR = 20;
 export const REPLAY_CLIP = 1.5;

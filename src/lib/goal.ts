@@ -57,9 +57,9 @@ function goalProbability(
   const known = recent && attempts ? { ...recent, recent: attempts, all: true } : recent;
   const near = (s: number, l: Lamp) => lampProbability(samples, features.d, s, l);
   if (needsLamp && isCombo(lamp)) return comboChance(model, near, features, maxChain, known, score, lamp);
-  const { mu, sigma } = predict(model, features, current ? nowScore : null);
+  const { mu, sigma, finish } = predict(model, features, current ? nowScore : null);
   const p = jointProbability(
-    score, nowScore, mu, sigma, needsLamp ? (s) => lampChanceFor((l) => near(s, l), s, lamp, known, { ...features, fit: model.newLamps }) : null);
+    score, nowScore, mu, sigma, needsLamp ? (s) => lampChanceFor((l) => near(s, l), s, lamp, known, { ...features, fit: model.newLamps, over: features.d - model.experience }) : null, finish);
   return p === null ? null : atLeastCombo(model, near, features, maxChain, known, score, p);
 }
 
@@ -71,8 +71,8 @@ function easiestDifficulty(features: ChartFeatures, maxChain: number | null, cur
   const now = current?.pb.scoreData.score ?? null;
   if (!model || score <= (now ?? 0)) return null;
   const d = isRealPb(now ?? undefined) ? features.d : Math.min(features.d, model.experience + MAX_REACH);
-  const { mu, sigma } = predict(model, { ...features, d }, now);
-  const difficulty = difficultyOf(isCombo(lamp) ? predictCombo(model, { ...features, d }, now, lamp, score, maxChain) : scoreProbability(score, mu, sigma));
+  const { mu, sigma, finish } = predict(model, { ...features, d }, now);
+  const difficulty = difficultyOf(isCombo(lamp) ? predictCombo(model, { ...features, d }, now, lamp, score, maxChain) : scoreProbability(score, mu, sigma, finish));
   return meterFor(difficulty) === 1 ? null : difficulty;
 }
 

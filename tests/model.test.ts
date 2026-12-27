@@ -367,6 +367,25 @@ describe("recomendações", () => {
   const median60 = () => lnError(9_920_000);
 });
 
+describe("CLEAR num mapa ainda por passar", () => {
+  const near = (l: Lamp) => (l === "CLEAR" ? 0.94 : 0.2);
+  const failed = (n: number, all = false) => ({ score: 9_330_000, lamp: "FAILED" as const, all, recent: Array.from({ length: n }, () => ({ score: 9_200_000, lamp: "FAILED" as const })) });
+  const at = (n: number, over: number, lamp: Lamp = "CLEAR", all = false) => lampChanceFor(near, 9_330_000, lamp, failed(n, all) as Parameters<typeof lampChanceFor>[3], { level: 19, over })!;
+  it("cada falha e um mapa acima do nível do jogador baixam a hipótese", () => {
+    expect(at(4, 0)).toBeLessThan(at(1, 0));
+    expect(at(1, 1.4)).toBeLessThan(at(1, 0));
+    expect(at(1, -3)).toBe(at(1, 0));
+    expect(at(1, 5)).toBe(at(1, 1.5));
+  });
+  it("um mapa muito acima e já falhado muitas vezes não sai como médio", () => {
+    expect(at(4, 1.35)).toBeLessThan(0.25);
+    expect(at(10, 1.35, "CLEAR", true)).toBeLessThan(at(4, 1.35));
+  });
+  it("nunca tem menos hipótese do que o EXCESSIVE", () => {
+    for (const n of [0, 3, 10]) for (const over of [0, 1.5]) expect(at(n, over)).toBeGreaterThanOrEqual(at(n, over, "EXCESSIVE CLEAR"));
+  });
+});
+
 describe("clear que falta num mapa já jogado", () => {
   const near = () => 0.8;
   const pb = (miss: number | undefined, plays = 0) => ({

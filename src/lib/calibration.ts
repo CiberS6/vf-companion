@@ -1,10 +1,11 @@
-import { NEW_LAMP, NEW_LAMP_MIN_SCORE, NEW_LAMP_SLOPE_VARIANCE, NEW_LAMP_VARIANCE, COMBO_PRIOR, FRESH_CLIP, FRESH_PRIOR, MAX_REACH, MIN_FIT_SCORE, REPLAY_CLIP, REPLAY_PRIOR } from "../config.ts";
+import { NEW_LAMP, NEW_LAMP_MIN_SCORE, NEW_LAMP_SLOPE_VARIANCE, NEW_LAMP_VARIANCE, COMBO_PRIOR, FRESH_CLIP, FRESH_PRIOR, FRESH_SHIFT_CLIP, FRESH_SHIFT_PRIOR, QUIT_PRIOR, RISING_PBS, RISING_SHIFT, MAX_REACH, MIN_FIT_SCORE, REPLAY_CLIP, REPLAY_PRIOR } from "../config.ts";
 import { lnError, newLampBase, newLampLevel, predict, predictCombo } from "./model.ts";
 import type { ChartIndex, ComboFit, ComboLamp, FreshFit, NewLampFit, PlayerModel, ReplayFit, Sample } from "./model.ts";
 import { lampProbability } from "./recommend.ts";
 import type { Lamp, PlaySession } from "./types.ts";
 
 const LAMPS: Lamp[] = ["FAILED", "CLEAR", "EXCESSIVE CLEAR", "MAXXIVE CLEAR", "ULTIMATE CHAIN", "PERFECT ULTIMATE CHAIN"];
+const clamp = (x: number, most: number) => Math.max(-most, Math.min(most, x));
 const best = (a: Lamp, b: Lamp) => (LAMPS.indexOf(a) >= LAMPS.indexOf(b) ? a : b);
 
 /** O melhor score e o melhor clear num mapa durante uma sessão. */
@@ -42,16 +43,24 @@ export function sessionTries({ scores, scoreInfo }: PlaySession): SessionTry[] {
  */
 export function fitFresh(tries: readonly BestTry[], model: PlayerModel, index: ChartIndex): FreshFit | null {
   const plain = { ...model, fresh: null };
+  let quits = 0;
   const off = tries.flatMap(({ chartID, score, before }) => {
     const features = index.features.get(chartID);
     if (before !== undefined || !features || features.d > model.experience + MAX_REACH) return [];
+    if (score < MIN_FIT_SCORE) { quits++; return []; }
     const { mu, sigma } = predict(plain, features, null);
-    return [Math.max(-FRESH_CLIP, Math.min(FRESH_CLIP, (lnError(score) - mu) / sigma))];
+    return [(lnError(score) - mu) / sigma];
   });
-  if (!off.length) return null;
-  const total = off.length + FRESH_PRIOR;
-  const shift = off.reduce((s, x) => s + x, 0) / total;
-  return { shift, spread: Math.sqrt((FRESH_PRIOR + off.reduce((s, x) => s + (x - shift) ** 2, 0)) / total), count: off.length };
+  const count = off.length + quits;
+  if (!count) return null;
+  const mean = (clip: number, prior: number) => off.reduce((s, x) => s + clamp(x, clip), 0) / (off.length + prior);
+  const middle = mean(FRESH_CLIP, FRESH_PRIOR);
+  return {
+    shift: mean(FRESH_SHIFT_CLIP, FRESH_SHIFT_PRIOR) - RISING_SHIFT * Math.max(0, 1 - model.count / RISING_PBS),
+    spread: Math.sqrt((FRESH_PRIOR + off.reduce((s, x) => s + (clamp(x, FRESH_CLIP) - middle) ** 2, 0)) / (off.length + FRESH_PRIOR)),
+    finish: 1 - (quits + QUIT_PRIOR.quits) / (count + QUIT_PRIOR.plays),
+    count,
+  };
 }
 
 /** O mesmo nos mapas já jogados: há jogadores que, ao repetir, fazem mais do que a previsão, e outros menos. */
@@ -59,7 +68,8 @@ export function fitReplays(tries: readonly BestTry[], model: PlayerModel, index:
   const plain = { ...model, replays: null };
   const off = tries.flatMap(({ chartID, score, before }) => {
     const features = index.features.get(chartID);
-    if (before === undefined || before < MIN_FIT_SCORE || !features) return [];
+    // Uma desistência não diz nada sobre como ele joga: contá-la fazia parecer que repete pior do que repete.
+    if (before === undefined || before < MIN_FIT_SCORE || score < MIN_FIT_SCORE || !features) return [];
     const { mu, sigma } = predict(plain, features, before);
     return [Math.max(-REPLAY_CLIP, Math.min(REPLAY_CLIP, (lnError(score) - mu) / sigma))];
   });
