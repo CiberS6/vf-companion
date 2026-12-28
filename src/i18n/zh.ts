@@ -299,7 +299,7 @@ export const zh: Messages = {
     about: { notes: "音符密度", peak: "最密集的部分", tsumami: "旋钮的使用", tricky: "节奏与变速等机关", handtrip: "双手换位", onehand: "单手音符" },
     estimate: "这是用[[玩家发现的公式]]得出的估算，可能与游戏略有不同，尤其是 Kamaitachi 上缺少部分成绩时。每张谱面最多25%来自 EX score。它反映你打了多少以及谱面的等级，所以会随时间上升。",
     pick: "点列表中的某一项，查看相关谱面。", raise: (k) => `如何提升 ${k}`,
-    raiseHint: "你够得到的分数，成功率约40%。EX score 好的话还能更高。", sources: (k) => `对 ${k} 贡献最大的谱面`,
+    raiseHint: "用你够得到的分数（成功率约40%）就能提升该项的全部谱面。+ 是雷达的提升量，▼ 还包含通过谱面的难度。EX score 好的话还能更高。", atLevel: "你的水平", worth: (v) => `谱面值 ${v}`, sources: (k) => `对 ${k} 贡献最大的谱面`,
     needMore: (min, n) => `比较技能需要 ${min} 个接近你水平的成绩，目前有 ${n} 个。请在 Kamaitachi 登记更多谱面后再试。`,
     relativeAlt: (v) => `相对你水平的技能：${v}`, strong: (a, b) => `你最擅长 **${a}**${b ? ` 和 **${b}**` : ""}`, flat: "没有特别突出的技能",
     weak: (k) => `，最吃力的是 --${k}--`, end: "。",

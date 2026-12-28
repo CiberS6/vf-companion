@@ -69,6 +69,23 @@ export interface RadarGoal {
   score: number;
   /** Quanto sobe o atributo no radar do jogador. */
   gain: number;
+  /** Quanto o mapa passava a valer nesse atributo, na escala do radar. */
+  worth: number;
+}
+
+export const RADAR_SORTS = ["gain", "hardest", "easiest"] as const;
+export type RadarSort = (typeof RADAR_SORTS)[number];
+/** `level` é o nível inteiro; `top` é a dificuldade máxima. null não filtra. */
+export interface RadarFilter { level: number | null; top: number | null; played: "" | "new" | "played" }
+
+/** Filtra e ordena a lista completa. Em caso de empate, vem primeiro o que sobe mais. */
+export function arrangeRadarGoals(goals: RadarGoal[], { level, top, played }: RadarFilter, sort: RadarSort, index: ChartIndex): RadarGoal[] {
+  const way = sort === "gain" ? 0 : sort === "hardest" ? -1 : 1;
+  return goals
+    .filter((g) => (level === null || Math.floor(g.chart.levelNum) === level)
+      && (top === null || index.features.get(g.chart.chartID)!.d <= top)
+      && (!played || (played === "new") === (g.current === null)))
+    .sort((a, b) => way * (a.chart.levelNum - b.chart.levelNum) || b.gain - a.gain);
 }
 
 /**
@@ -102,7 +119,7 @@ export function radarGoals(
     const exScore = countEx ? current?.pb.scoreData.optional?.exScore ?? 0 : 0;
     const points = radarPoints(level, chart.radar[key], score, exShare(level, exScore, chart.maxEx, chart.maxChain));
     const gain = (points - now) / 100;
-    if (gain >= 0.005) out.push({ chart, current, score, gain });
+    if (gain >= 0.005) out.push({ chart, current, score, gain, worth: points / 100 });
   }
   return out.sort((a, b) => b.gain - a.gain);
 }

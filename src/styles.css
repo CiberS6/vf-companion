@@ -416,6 +416,7 @@ footer { padding: 18px 16px 28px; text-align: center; color: var(--muted); font-
 .ranges { margin: 8px 0; }
 .history-note { margin-bottom: 22px; }
 .filters.wide-first { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); max-width: 560px; margin-bottom: 8px; }
+.radar-filters { margin: 12px 0; } .radar-filters ~ .results .nums { flex: none; } .radar-filters ~ .results .odds { white-space: nowrap; }
 
 .lang { position: relative; flex: none; display: grid; place-items: center; min-width: 58px; min-height: 42px; border: 1px solid var(--accent); border-radius: 6px; font-weight: 650; font-size: .9rem; }
 .lang select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }

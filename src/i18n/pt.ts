@@ -300,7 +300,7 @@ export const pt = {
     about: { notes: "densidade de notas", peak: "a parte mais intensa", tsumami: "uso dos knobs", tricky: "ritmos e gimmicks", handtrip: "mãos a trocar de lado", onehand: "notas só com uma mão" },
     estimate: "É uma estimativa, com a [[fórmula descoberta por jogadores]]. Pode diferir um pouco do jogo, sobretudo se faltarem scores teus no Kamaitachi. Até 25% de cada mapa vem do EX score. Mede quanto jogaste e o nível dos mapas, por isso sobe com o tempo.",
     pick: "Carrega num atributo da lista para veres os mapas dele.", raise: (s: string) => `Como subir ${s}`,
-    raiseHint: "Scores ao teu alcance, com cerca de 40% de hipótese. Um bom EX score pode dar ainda mais.", sources: (s: string) => `O que mais conta para ${s}`,
+    raiseHint: "Todos os mapas que subiam este atributo com um score ao teu alcance (cerca de 40% de hipótese). O + é quanto subia o teu radar, e ▼ conta também com passar o mapa. Um bom EX score pode dar ainda mais.", atLevel: "Ao teu nível", worth: (v: string) => `vale ${v}`, sources: (s: string) => `O que mais conta para ${s}`,
     needMore: (min: number, n: number) => `São precisos ${min} scores perto do teu nível para comparar skills, e há ${n}. Regista mais mapas no Kamaitachi e volta a tentar.`,
     relativeAlt: (v: string) => `Skills face ao teu nível: ${v}`, strong: (a: string, b?: string) => `És mais forte em **${a}**${b ? ` e **${b}**` : ""}`, flat: "Não há uma skill que se destaque",
     weak: (s: string) => `, e --${s}-- é o que mais te custa`, end: ".",

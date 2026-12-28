@@ -1,9 +1,9 @@
-import { useContext, useMemo, useState } from "react";
+import { useState } from "react";
 import { MIN_SKILL_PBS } from "../config.ts";
 import { rich, useI18n } from "../i18n/index.tsx";
 import type { Messages } from "../i18n/index.tsx";
-import { formatScore, LAMP_SHORT, SKILL_LABELS } from "../lib/format.ts";
-import { GAME_RADAR_MAX, radarGoals } from "../lib/gameRadar.ts";
+import { formatScore, SKILL_LABELS } from "../lib/format.ts";
+import { GAME_RADAR_MAX } from "../lib/gameRadar.ts";
 import type { ChartIndex } from "../lib/model.ts";
 import type { Player } from "../lib/player.ts";
 import { relativeSkills, skillStrength } from "../lib/skills.ts";
@@ -11,7 +11,7 @@ import { readStrengthShown, writeStrengthShown } from "../lib/storage.ts";
 import { RADAR_KEYS } from "../lib/types.ts";
 import type { Radar } from "../lib/types.ts";
 import { ChartButton } from "./ChartDialog.tsx";
-import { MarksContext } from "./marks.tsx";
+import { RadarList } from "./RadarList.tsx";
 import { Training } from "./Training.tsx";
 import { RadarChart } from "./RadarChart.tsx";
 import { ChartName, Notice } from "./ui.tsx";
@@ -41,15 +41,10 @@ export function Skills({ player, index }: { player: Player; index: ChartIndex })
 
 function GameRadarView({ player, index }: { player: Player; index: ChartIndex }) {
   const { t } = useI18n();
-  const { hidden } = useContext(MarksContext);
   const [countEx, setCountEx] = useState(true);
   const { values, sources } = countEx ? player.radar.withEx : player.radar.withoutEx;
   const ranked = [...RADAR_KEYS].sort((a, b) => values[b] - values[a]);
   const [open, setOpen] = useState<keyof Radar>(ranked[0]!);
-  const goals = useMemo(() => (player.model
-    ? radarGoals(open, countEx ? player.radar.withEx : player.radar.withoutEx, player.summary.rated, index, player.model, countEx)
-      .filter((g) => !hidden.has(g.chart.chartID)).slice(0, 10)
-    : []), [open, countEx, player, index, hidden]);
   return (
     <>
       <div className="skills">
@@ -77,23 +72,7 @@ function GameRadarView({ player, index }: { player: Player; index: ChartIndex })
         </div>
       </div>
       <p className="hint">{t.skills.pick}</p>
-      {goals.length > 0 && (
-        <>
-          <h3 className="sources-title">{t.skills.raise(SKILL_LABELS[open])}</h3>
-          <p className="hint">{t.skills.raiseHint}</p>
-          <ol className="results">
-            {goals.map(({ chart, current, score, gain }) => (
-              <li key={chart.chartID} className="source">
-                <div>
-                  <ChartButton chartID={chart.chartID}><ChartName chartID={chart.chartID} title={chart.title} difficulty={chart.difficulty} level={chart.levelNum} /></ChartButton>
-                  <p className="hint">{current ? `${formatScore(current.pb.scoreData.score)} ${LAMP_SHORT[current.pb.scoreData.lamp]}` : t.common.never} → {formatScore(score)}</p>
-                </div>
-                <span className="nums"><b>+{gain.toFixed(2)}</b></span>
-              </li>
-            ))}
-          </ol>
-        </>
-      )}
+      <RadarList key={`${open}|${countEx}`} skill={open} countEx={countEx} player={player} index={index} />
       <h3 className="sources-title">{t.skills.sources(SKILL_LABELS[open])}</h3>
       <ol className="results">
         {sources[open].slice(0, 10).map(({ rated: { pb, chart, song }, points }) => (

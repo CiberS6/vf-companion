@@ -300,7 +300,7 @@ export const es: Messages = {
     about: { notes: "densidad de notas", peak: "la parte más intensa", tsumami: "uso de los knobs", tricky: "ritmos y gimmicks", handtrip: "manos que cambian de lado", onehand: "notas con una sola mano" },
     estimate: "Es una estimación, con la [[fórmula descubierta por jugadores]]. Puede diferir un poco del juego, sobre todo si faltan scores tuyos en Kamaitachi. Hasta el 25% de cada chart viene del EX score. Mide cuánto has jugado y el nivel de los charts, así que sube con el tiempo.",
     pick: "Toca un atributo de la lista para ver sus charts.", raise: (k) => `Cómo subir ${k}`,
-    raiseHint: "Scores a tu alcance, con cerca de un 40% de probabilidad. Un buen EX score puede dar aún más.", sources: (k) => `Lo que más cuenta para ${k}`,
+    raiseHint: "Todos los charts que subirían este atributo con un score a tu alcance (cerca de un 40% de probabilidad). El + es cuánto subiría tu radar, y ▼ cuenta también con pasar el chart. Un buen EX score puede dar aún más.", atLevel: "A tu nivel", worth: (v) => `vale ${v}`, sources: (k) => `Lo que más cuenta para ${k}`,
     needMore: (min, n) => `Hacen falta ${min} scores cerca de tu nivel para comparar skills, y hay ${n}. Registra más charts en Kamaitachi y vuelve a intentarlo.`,
     relativeAlt: (v) => `Skills frente a tu nivel: ${v}`, strong: (a, b) => `Eres más fuerte en **${a}**${b ? ` y **${b}**` : ""}`, flat: "No hay ninguna skill que destaque",
     weak: (k) => `, y --${k}-- es lo que más te cuesta`, end: ".",

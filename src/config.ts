@@ -249,6 +249,8 @@ export const TRAINING_STEPS = 8;
 export const TRAINING_MIN_Z = 0.8;
 /** Objetivo usado para subir o radar: um pouco acima do esperado, com cerca de 40% de hipótese. */
 export const RADAR_GOAL_SIGMAS = 0.25;
+/** Até onde vai "Ao teu nível" na lista do radar, acima do mapa do meio do B50. */
+export const RADAR_LEVEL_REACH = 1;
 /** Dias guardados na evolução do volforce. */
 export const HISTORY_DAYS = 1000;
 /** Sessões lidas de cada vez no Histórico. É um pedido por sessão, por isso são poucas. */
