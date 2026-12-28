@@ -135,9 +135,9 @@ describe("recomendações", () => {
     const s = summarizeVolforce(b);
     const rec = recommend(s, harder, model, samples).find((r) => r.chart.chartID === "L")!;
     expect(rec).toMatchObject({ needsScore: false, needsLamp: true, target: { score: 9_920_000, lamp: "MAXXIVE CLEAR" } });
-    // Só o clear, num mapa já jogado: metade do que os PBs fariam supor.
-    expect(rec.probability).toBeGreaterThan(0.45);
-    expect(rec.probability).toBeLessThanOrEqual(0.5);
+    // Só o clear, num mapa já jogado: metade do que os PBs fariam supor, e ainda menos por ser um 20.
+    expect(rec.probability).toBeGreaterThan(0.25);
+    expect(rec.probability).toBeLessThan(0.35);
     expect(rec.gain).toBeCloseTo(rec.target.vf - rec.current!.vf, 6);
   });
   it("nunca sugere UC, ganhos nulos ou charts sem hipótese de entrar no B50", () => {
@@ -402,6 +402,17 @@ describe("clear que falta num mapa já jogado", () => {
   it("não conta desistências nem plays que já tinham o clear", () => {
     const quits = { ...pb(30), recent: [{ score: 4_000_000, lamp: "FAILED" as const }, { score: 9_910_000, lamp: "MAXXIVE CLEAR" as const }] };
     expect(chance(quits)).toBe(chance(pb(30)));
+  });
+  it("o MAXXIVE fica mais difícil do 19 para cima e nos mapas que dão mais ERROR; o EXCESSIVE não muda", () => {
+    const at = (level: number, errors = 0, lamp: Lamp = "MAXXIVE CLEAR", miss: number | undefined = 3) => lampChanceFor(near, 9_920_000, lamp, pb(miss), { level, clears: { errors, excessive: 0 } })!;
+    expect(at(18)).toBe(at(19));
+    expect(at(20)).toBeLessThan(at(19.5));
+    expect(at(19.5)).toBeLessThan(at(19));
+    expect(at(20, 0.95)).toBeLessThan(at(20));
+    expect(at(18, 0.95)).toBe(at(18));
+    expect(lampChanceFor(near, 9_920_000, "MAXXIVE CLEAR", pb(undefined), { level: 20 })!).toBeLessThan(0.4);
+    // Num 20 o EXCESSIVE também não pode ficar abaixo do MAXXIVE.
+    for (const level of [18, 19, 20.9]) expect(at(level, 0.95, "EXCESSIVE CLEAR")).toBeGreaterThanOrEqual(at(level, 0.95));
   });
   it("com todas as tentativas conhecidas, também desce com cada uma", () => {
     const all = (plays: number) => chance({ ...pb(30, plays), all: true });

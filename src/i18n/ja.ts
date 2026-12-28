@@ -94,6 +94,7 @@ export const ja: Messages = {
     key: "Kamaitachiのキー",
     save: "保存してインポート",
     checking: "確認中…",
+    elsewhere: "ゲームに接続した別の端末ですでにインポートしていますか？それなら、ここではキーは不要です。このページを開いていれば、スコアは自動で届きます。",
     privacy: "キーはこのブラウザにだけ保存され、Kamaitachi以外には送信されません。Kamaitachiでいつでも削除できます。他の人には見せないでください。",
     go: "今すぐインポート",
     running: "インポート中…",

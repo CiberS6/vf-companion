@@ -96,6 +96,7 @@ export const es: Messages = {
     key: "Clave de Kamaitachi",
     save: "Guardar e importar",
     checking: "Comprobando…",
+    elsewhere: "¿Ya importas en otro dispositivo conectado al juego? Entonces aquí no necesitas la clave: con esta página abierta, los scores llegan solos.",
     privacy: "La clave se queda en este navegador y solo se envía a Kamaitachi. Puedes borrarla allí cuando quieras. No se la enseñes a nadie.",
     go: "Importar ahora",
     running: "Importando…",

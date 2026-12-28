@@ -94,6 +94,7 @@ export const ko: Messages = {
     key: "Kamaitachi 키",
     save: "저장하고 가져오기",
     checking: "확인 중…",
+    elsewhere: "게임에 연결된 다른 기기에서 이미 가져오고 있나요? 그렇다면 여기에는 키가 필요 없습니다. 이 페이지를 열어 두면 스코어가 자동으로 표시됩니다.",
     privacy: "키는 이 브라우저에만 저장되고 Kamaitachi에만 전송됩니다. Kamaitachi에서 언제든지 삭제할 수 있습니다. 다른 사람에게 보여 주지 마세요.",
     go: "지금 가져오기",
     running: "가져오는 중…",

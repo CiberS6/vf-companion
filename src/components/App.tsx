@@ -205,6 +205,7 @@ export function App() {
   const reload = useCallback(async (cached = false) => {
     if (player && index && !busy) await load(player.data.user.username, index, { force: !cached, quiet: true });
   }, [player, index, busy, load]);
+  const follow = useCallback(() => void reload(), [reload]);
   const importer = ONLINE ? NO_IMPORT : useImport(player, reload, i18n);
   // Ao fechar o jogo, com tudo importado, abre o resumo da sessão. Uma vez por cada vez que o jogo abriu.
   const shownFor = useRef(0);
@@ -263,7 +264,7 @@ export function App() {
           <>
             {!ONLINE && player && <ImportScores key={`import|${player.data.user.id}`} player={player} link={importer} />}
             {!ONLINE && <GameUpdate />}
-            {!ONLINE && player && <NowPlaying player={player} index={index} background={importer.background} onGoals={addGoals} onMarks={setMarks} />}
+            {!ONLINE && player && <NowPlaying player={player} index={index} background={importer.background} busy={busy || importer.state.kind === "busy"} onNewer={follow} onGoals={addGoals} onMarks={setMarks} />}
             {!ONLINE && <PickToast />}
             {player && (
               <nav className="tabs" aria-label={t.app.sections}>

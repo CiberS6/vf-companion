@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { encodeBook, encodeLast } from "../src/lib/chartBook.ts";
+import { bookName, encodeBook, encodeLast, newerPlay } from "../src/lib/chartBook.ts";
 import { lastPlayOf, metBy, notePlay } from "../src/lib/lastPlay.ts";
 import type { LastPlay } from "../src/lib/lastPlay.ts";
 import { buildChartIndex } from "../src/lib/model.ts";
@@ -42,5 +42,27 @@ describe("última play", () => {
     expect(line.replace(/\u00a0/g, " ").split("\t")).toEqual(["L", "100", "A B", "MXM 18", "9 700 000 CLEAR", "+0.012", "score", "100 000", "0"]);
     expect(encodeBook("1|2", [], 0.3, line).split("\n").map((l) => l[0])).toEqual(["1", "F", "L"]);
     expect(encodeLast({ last: play({ chartID: "saiu" }) } as Player, index, {})).toBeNull();
+  });
+});
+
+describe("scores que outro aparelho já leu", () => {
+  const index = buildChartIndex([]);
+  const device = (fetchedAt: number, scoreID: string | null, id = 7) => ({ data: { user: { id }, fetchedAt }, model: null, last: scoreID && play({ scoreID }) }) as unknown as Player;
+  const pc = (fetchedAt: number, scoreID: string | null, id?: number) => bookName(device(fetchedAt, scoreID, id), index);
+  const none = new Set<string>();
+  it("o telemóvel vai buscar a play que o PC importou", () => {
+    expect(newerPlay(pc(200, "nova"), device(100, "velha"), none)).toBe("nova");
+    expect(newerPlay(pc(200, "nova"), device(100, null), none)).toBe("nova");
+  });
+  it("não pede nada sem novidades, de outro jogador ou com scores mais antigos", () => {
+    expect(newerPlay(pc(200, "velha"), device(100, "velha"), none)).toBeNull();
+    expect(newerPlay(pc(200, null), device(100, "velha"), none)).toBeNull();
+    expect(newerPlay(pc(200, "nova", 8), device(100, "velha"), none)).toBeNull();
+    expect(newerPlay(pc(50, "nova"), device(100, "velha"), none)).toBeNull();
+    expect(newerPlay("", device(100, "velha"), none)).toBeNull();
+  });
+  it("cada play só se vai buscar uma vez, e o PC não responde ao resumo atrasado do telemóvel", () => {
+    expect(newerPlay(pc(200, "nova"), device(100, "velha"), new Set(["nova"]))).toBeNull();
+    expect(newerPlay(pc(300, "velha"), device(200, "nova"), new Set(["velha", "nova"]))).toBeNull();
   });
 });

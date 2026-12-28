@@ -1,6 +1,6 @@
 import {
   FINE_TARGETS, LAMP_NEIGHBOURS, MAX_REACH, DIFFICULTY_EVEN, DIFFICULTY_SPREAD, METER_LIMITS, MIN_FIT_SCORE, MIN_GAIN, MIN_LAMP_EVIDENCE, MIN_PROBABILITY, MIN_PROBABILITY_NEW,
-  CLEAR_ONLY, CLEAR_ONLY_ALL, CLEAR_ONLY_REACH, LAMP_ONLY, LAMP_ONLY_ALL, REPLAY_LAMP_FACTOR, SCORE_STEP, TARGET_SCORES, TRY_REACH, UC_MIN_SCORE,
+  CLEAR_ONLY, CLEAR_ONLY_ALL, CLEAR_ONLY_REACH, LAMP_ONLY, LAMP_ONLY_HIGH, LAMP_ONLY_ALL, REPLAY_LAMP_FACTOR, SCORE_STEP, TARGET_SCORES, TRY_REACH, UC_MIN_SCORE,
 } from "../config.ts";
 import { newLampBase, newLampLevel, normalQuantile, predict, predictCombo, scoreProbability } from "./model.ts";
 import type { ChartFeatures, ChartIndex, ComboLamp, NewLampFit, PlayerModel, Sample } from "./model.ts";
@@ -142,6 +142,12 @@ export function failedTries({ score, recent = [] }: Known, lamp: Lamp): number {
 /** O que se sabe do mapa, a correção pessoal dos mapas novos e quanto o mapa está acima da experiência do jogador. */
 export type LampChart = Pick<ChartFeatures, "level" | "clears"> & { fit?: NewLampFit | null; over?: number };
 
+/** Quanto o MAXXIVE é mais difícil neste mapa do que os PBs parecidos dizem, em logaritmo. */
+const highLevelCost = ({ level, clears }: LampChart): number =>
+  LAMP_ONLY_HIGH.level * Math.max(0, Math.min(LAMP_ONLY_HIGH.span, level - LAMP_ONLY_HIGH.from))
+  + (level >= LAMP_ONLY_HIGH.errorsFrom ? LAMP_ONLY_HIGH.errors * (clears?.errors ?? 0) : 0);
+const lower = (p: number, cost: number): number => p / (p + (1 - p) * Math.exp(cost));
+
 /**
  * Como `lampProbability`, mas para este jogador neste chart. Quem já o jogou e não tem o clear melhora-o menos
  * vezes, sobretudo com muitos errors no recorde ou se já o tentou há pouco tempo: há mapas onde a barra cai
@@ -170,10 +176,12 @@ export function lampChanceFor(near: (lamp: Lamp) => number | null, score: number
   }
   const errors = known.judgements?.miss;
   // Só foi medido para o score que já está feito; ao subir o score, a conta simples acertava mais.
-  if (score > known.score || typeof errors !== "number" || (lamp !== "MAXXIVE CLEAR" && lamp !== "EXCESSIVE CLEAR")) return p * REPLAY_LAMP_FACTOR;
+  if (score > known.score || (lamp !== "MAXXIVE CLEAR" && lamp !== "EXCESSIVE CLEAR")) return p * REPLAY_LAMP_FACTOR;
+  const hard = lamp === "MAXXIVE CLEAR" && chart ? highLevelCost(chart) : 0;
+  if (typeof errors !== "number") return lower(p * REPLAY_LAMP_FACTOR, hard);
   const failed = failedTries(known, lamp);
   const k = (known.all ? LAMP_ONLY_ALL : LAMP_ONLY)[lamp];
-  const own = 1 / (1 + Math.exp(-(k.base + k.near * Math.log(p / (1 - p)) - k.errors * Math.log(1 + errors) - k.tries * Math.log(1 + failed) + k.chart * (chart?.clears?.excessive ?? 0))));
+  const own = 1 / (1 + Math.exp(-(k.base + k.near * Math.log(p / (1 - p)) - k.errors * Math.log(1 + errors) - k.tries * Math.log(1 + failed) + k.chart * (chart?.clears?.excessive ?? 0) - hard)));
   // Um clear mais fácil nunca tem menos hipótese do que o mais difícil.
   return lamp === "EXCESSIVE CLEAR" ? Math.max(own, lampChanceFor(near, score, "MAXXIVE CLEAR", known, chart) ?? 0) : own;
 }

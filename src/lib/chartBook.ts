@@ -87,3 +87,17 @@ export function encodeGoals(shared: SharedGoals, player: Player, index: ChartInd
   });
   return encodeBook(JSON.stringify(shared), rows);
 }
+
+/** Nome do resumo: muda com os scores, com as sessões lidas, com a lista de mapas e com a última play. O 4 é o formato. */
+export const bookName = (player: Player, index: ChartIndex): string =>
+  [player.data.user.id, player.data.fetchedAt, player.model?.recent?.size ?? 0, index.charts.length, 4, player.last?.scoreID ?? ""].join("|");
+
+/**
+ * A última play do resumo que está no jogo, se outro aparelho já a leu e este ainda não. null se não há nada novo.
+ * `seen`: as que este aparelho já teve ou já foi buscar, para dois aparelhos não ficarem a responder um ao outro.
+ */
+export function newerPlay(book: string, player: Player, seen: ReadonlySet<string>): string | null {
+  const [user, readAt, , , , scoreID] = book.split("|");
+  if (!scoreID || Number(user) !== player.data.user.id || Number(readAt) <= player.data.fetchedAt) return null;
+  return scoreID === player.last?.scoreID || seen.has(scoreID) ? null : scoreID;
+}

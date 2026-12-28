@@ -1,7 +1,7 @@
 import { useContext, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { COMPANION_HIDDEN_MS, COMPANION_POLL_MS, COMPANION_RETRY_MS, LAST_PLAY_MS } from "../config.ts";
 import { useI18n } from "../i18n/index.tsx";
-import { describeChart, encodeBook, encodeGoals, encodeLast } from "../lib/chartBook.ts";
+import { bookName, describeChart, encodeBook, encodeGoals, encodeLast, newerPlay } from "../lib/chartBook.ts";
 import type { BookChart } from "../lib/chartBook.ts";
 import { findCompanion, gameNow, mayHaveCompanion, PAIRED_EVENT, pullGoals, pullNotes, pullNow, pullSession, pushBook, pushGoals, pushNotes } from "../lib/companion.ts";
 import { reconcile, withEdits } from "../lib/goals.ts";
@@ -22,10 +22,22 @@ import { ChartName, ChartsById } from "./ui.tsx";
 
 /** `background`: continuar ligado ao jogo com a página escondida atrás dele, para importar os scores.
  * Mapa em que o jogo está, para o telemóvel acompanhar. Também envia ao plugin o resumo dos mapas do jogador. */
-export function NowPlaying({ player, index, background, onGoals, onMarks }: { player: Player; index: ChartIndex; background: boolean; onGoals: (goals: Goals, met: Met[]) => void; onMarks: (marks: Marks) => void }) {
+export function NowPlaying({ player, index, background, busy, onNewer, onGoals, onMarks }: { player: Player; index: ChartIndex; background: boolean; busy: boolean; onNewer: () => void; onGoals: (goals: Goals, met: Met[]) => void; onMarks: (marks: Marks) => void }) {
   const { t } = useI18n();
   const now = useSyncExternalStore(gameNow.subscribe, gameNow.get);
   const { goals, met } = useContext(GoalsContext);
+  /** Outro aparelho leu uma play mais nova, quase sempre o PC que importa: este vai buscar os scores, uma vez por play. */
+  const seen = useRef(new Set<string>());
+  const waiting = useRef<{ scoreID: string; had: string | undefined } | null>(null);
+  const book = now?.book ?? "";
+  useEffect(() => {
+    if (player.last) seen.current.add(player.last.scoreID);
+    const scoreID = busy ? null : newerPlay(book, player, seen.current);
+    if (!scoreID) return;
+    seen.current.add(scoreID);
+    waiting.current = { scoreID, had: player.last?.scoreID };
+    onNewer();
+  }, [book, player, busy, onNewer]);
   const latest = useRef({ goals, met, background, onGoals, onMarks });
   useEffect(() => { latest.current = { goals, met, background, onGoals, onMarks }; });
 
@@ -38,10 +50,12 @@ export function NowPlaying({ player, index, background, onGoals, onMarks }: { pl
     let linked = false;
     let rev = "";
     let sent = false;
-    // O 4 é o formato do resumo. Muda com os scores, com as sessões lidas, com a lista de mapas e com a última play.
-    const name = [player.data.user.id, player.data.fetchedAt, player.model?.recent?.size ?? 0, index.charts.length, 4, player.last?.scoreID ?? ""].join("|");
+    const name = bookName(player, index);
     const send = async (known: string) => {
       if (known === name) return;
+      // Foi buscar uma play que outro aparelho já mostrou e ainda não a tem: o resumo de lá é melhor do que este.
+      const wait = waiting.current;
+      if (wait && known.split("|")[5] === wait.scoreID && player.last?.scoreID === wait.had) { sent = false; return; }
       // O jogo é de outro jogador: tenta-se outra vez se este assumir a lista.
       if (!(await mayReplace(known, player))) { sent = false; return; }
       const rows: BookChart[] = [];

@@ -96,6 +96,7 @@ export const pt = {
     key: "Chave do Kamaitachi",
     save: "Guardar e importar",
     checking: "A confirmar…",
+    elsewhere: "Já importas noutro aparelho ligado ao jogo? Então aqui não precisas da chave: com esta página aberta, os scores chegam sozinhos.",
     privacy: "A chave fica só neste browser e só é enviada ao Kamaitachi. Podes apagá-la lá quando quiseres. Não a mostres a ninguém.",
     go: "Importar agora",
     running: "A importar…",

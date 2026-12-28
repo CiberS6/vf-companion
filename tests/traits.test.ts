@@ -23,7 +23,7 @@ describe("clears por mapa", () => {
   it("com menos jogadores fica mais perto de zero", () => {
     expect(Math.abs(traitsOf(parts, "p0").duro!.errors)).toBeLessThan(Math.abs(all.duro!.errors));
   });
-  it("muda o MAXXIVE nos mapas novos e o EXCESSIVE que falta nos já jogados", () => {
+  it("muda o MAXXIVE e o EXCESSIVE que falta nos já jogados", () => {
     const near = (l: Lamp) => ({ CLEAR: 0.95, "EXCESSIVE CLEAR": 0.7, "MAXXIVE CLEAR": 0.4 } as Partial<Record<Lamp, number>>)[l] ?? null;
     const zero = { shift: 0, slope: 0 };
     const fit = { CLEAR: zero, "EXCESSIVE CLEAR": zero, "MAXXIVE CLEAR": zero };
@@ -31,6 +31,6 @@ describe("clears por mapa", () => {
     const at = (lamp: Lamp, played: Known | null, clears: { errors: number; excessive: number } | null) => lampChanceFor(near, 9_800_000, lamp, played, { level: 18.5, clears, fit })!;
     expect(at("MAXXIVE CLEAR", null, all.duro!)).toBeLessThan(at("MAXXIVE CLEAR", null, null));
     expect(at("EXCESSIVE CLEAR", known, all.duro!)).toBeLessThan(at("EXCESSIVE CLEAR", known, null));
-    expect(at("MAXXIVE CLEAR", known, all.duro!)).toBe(at("MAXXIVE CLEAR", known, null));
+    expect(at("MAXXIVE CLEAR", known, all.duro!)).toBeLessThan(at("MAXXIVE CLEAR", known, null));
   });
 });

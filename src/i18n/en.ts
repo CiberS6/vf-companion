@@ -96,6 +96,7 @@ export const en: Messages = {
     key: "Kamaitachi key",
     save: "Save and import",
     checking: "Checking…",
+    elsewhere: "Already importing on another device linked to the game? Then you don't need the key here: while this page is open, your scores arrive on their own.",
     privacy: "The key stays in this browser and is only sent to Kamaitachi. You can delete it there at any time. Don't show it to anyone.",
     go: "Import now",
     running: "Importing…",

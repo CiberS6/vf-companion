@@ -235,6 +235,7 @@ export function ImportScores({ player, link }: { player: Player; link: ReturnTyp
         {open && (
           <form onSubmit={(e) => void save(e)}>
             <p>{t.importer.intro}</p>
+            {linked && <p><b>{t.importer.elsewhere}</b></p>}
             <ol>
               <li>{t.importer.stepCg}</li>
               <li><a href={`${profileUrl(user)}/integrations`} target="_blank" rel="noreferrer">{t.importer.openKeys}</a> {t.importer.stepKey}</li>

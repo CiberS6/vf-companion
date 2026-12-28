@@ -113,6 +113,12 @@ export const LAMP_ONLY_ALL = {
   "MAXXIVE CLEAR": { base: -0.64, near: 0.87, errors: 0.43, tries: 1.06, chart: 0 },
   "EXCESSIVE CLEAR": { base: -0.42, near: 0.6, errors: 0.27, tries: 0.93, chart: 0.7 },
 } as const;
+/**
+ * MAXXIVE que falta num mapa difícil já jogado: os PBs parecidos são quase todos mais fáceis e faziam prever demais.
+ * Tira ao logaritmo de p / (1 - p): level · (nível - 19), de 0 a 1.5, e errors · (os ERROR a mais que o mapa costuma
+ * dar, ClearTraits), a partir do 18.5. Medido em 6 400 casos de 34 jogadores.
+ */
+export const LAMP_ONLY_HIGH = { from: 19, span: 1.5, level: 0.8, errorsFrom: 18.5, errors: 0.6 };
 /** A partir daqui a calculadora diz que os errors do recorde pesam no MAXXIVE. */
 export const MANY_ERRORS = 10;
 /**

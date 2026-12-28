@@ -95,6 +95,7 @@ export const zh: Messages = {
     key: "Kamaitachi 密钥",
     save: "保存并导入",
     checking: "正在确认…",
+    elsewhere: "已经在另一台连接到游戏的设备上导入了吗？那么这里不需要密钥：只要打开本页，成绩就会自动出现。",
     privacy: "密钥只保存在此浏览器中，也只会发送给 Kamaitachi。你可以随时在那里删除它。请勿给别人看。",
     go: "立即导入",
     running: "正在导入…",
